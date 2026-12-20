@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ShopEasy - Add new product</title>
+</head>
+<body>
+
+    <h1>ShopEasy - Add new product</h1>
+
+    <p>
+        <a href="#">Home</a> | 
+        <a href="#">My products</a> | 
+        <a href="#">Orders</a> | 
+        <a href="#">Logout</a>
+    </p>
+
+    <hr>
+
+    <form action="result.html" method="get">
+
+        <h3>1. Product details</h3>
+        <table>
+            <tr>
+                <td><label for="pname">Product name</label></td>
+                <td><input type="text" id="pname" name="pname" required></td>
+            </tr>
+            <tr>
+                <td><label for="description">Description</label></td>
+                <td><textarea id="description" name="description" rows="4" cols="30" required></textarea></td>
+            </tr>
+            <tr>
+                <td><label for="category">Category</label></td>
+                <td>
+                    <select id="category" name="category">
+                        <option value="Electronics" selected>Electronics</option>
+                        <option value="Clothing">Clothing</option>
+                        <option value="Books">Books</option>
+                        <option value="Home">Home</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td>Condition</td>
+                <td>
+                    <input type="radio" id="cond_new" name="condition" value="New" checked>
+                    <label for="cond_new">New</label>
+                    <input type="radio" id="cond_used" name="condition" value="Used">
+                    <label for="cond_used">Used</label>
+                    <input type="radio" id="cond_refurb" name="condition" value="Refurbished">
+                    <label for="cond_refurb">Refurbished</label>
+                </td>
+            </tr>
+            <tr>
+                <td>Features</td>
+                <td>
+                    <input type="checkbox" id="feat_wp" name="features" value="Waterproof">
+                    <label for="feat_wp">Waterproof</label>
+                    <input type="checkbox" id="feat_wire" name="features" value="Wireless">
+                    <label for="feat_wire">Wireless</label>
+                    <input type="checkbox" id="feat_warr" name="features" value="Warranty">
+                    <label for="feat_warr">Warranty</label>
+                </td>
+            </tr>
+            <tr>
+                <td><label for="keywords">Search keywords</label></td>
+                <td><input type="text" id="keywords" name="keywords"></td>
+            </tr>
+            <tr>
+                <td><label for="website">Product website</label></td>
+                <td><input type="url" id="website" name="website" value="https://" required></td>
+            </tr>
+        </table>
+
+        <h3>2. Price and stock</h3>
+        <table>
+            <tr>
+                <td><label for="price">Price</label></td>
+                <td><input type="number" id="price" name="price" step="0.01" required></td>
+            </tr>
+            <tr>
+                <td><label for="discount">Discount</label></td>
+                <td><input type="range" id="discount" name="discount" min="0" max="100"></td>
+            </tr>
+            <tr>
+                <td><label for="avail_from">Available from</label></td>
+                <td><input type="date" id="avail_from" name="avail_from"></td>
+            </tr>
+            <tr>
+                <td><label for="dispatch_cutoff">Dispatch cut-off</label></td>
+                <td><input type="time" id="dispatch_cutoff" name="dispatch_cutoff"></td>
+            </tr>
+            <tr>
+                <td><label for="sale_ends">Sale ends</label></td>
+                <td><input type="datetime-local" id="sale_ends" name="sale_ends"></td>
+            </tr>
+            <tr>
+                <td><label for="warranty_until">Warranty until</label></td>
+                <td><input type="month" id="warranty_until" name="warranty_until"></td>
+            </tr>
+            <tr>
+                <td><label for="pkg_color">Packaging colour</label></td>
+                <td><input type="color" id="pkg_color" name="pkg_color" value="#378ADD"></td>
+            </tr>
+        </table>
+
+        <h3>3. Media upload</h3>
+        <table>
+            <tr>
+                <td><label for="main_img">Main image</label></td>
+                <td><input type="file" id="main_img" name="main_img" accept="image/*"></td>
+            </tr>
+            <tr>
+                <td><label for="gallery_imgs">Gallery images</label></td>
+                <td><input type="file" id="gallery_imgs" name="gallery_imgs" accept="image/*" multiple></td>
+            </tr>
+            <tr>
+                <td><label for="demo_video">Demo video</label></td>
+                <td><input type="file" id="demo_video" name="demo_video" accept="video/*"></td>
+            </tr>
+            <tr>
+                <td><label for="audio_sample">Audio sample</label></td>
+                <td><input type="file" id="audio_sample" name="audio_sample" accept="audio/*"></td>
+            </tr>
+            <tr>
+                <td><label for="user_manual">User manual (PDF)</label></td>
+                <td><input type="file" id="user_manual" name="user_manual" accept=".pdf"></td>
+            </tr>
+        </table>
+
+        <h3>4. Seller details</h3>
+        <table>
+            <tr>
+                <td><label for="email">Seller email</label></td>
+                <td><input type="email" id="email" name="email" required></td>
+            </tr>
+            <tr>
+                <td><label for="phone">Phone</label></td>
+                <td><input type="tel" id="phone" name="phone"></td>
+            </tr>
+            <tr>
+                <td><label for="password">Password</label></td>
+                <td><input type="password" id="password" name="password" required></td>
+            </tr>
+        </table>
+
+        <p>
+            <input type="checkbox" id="terms" name="terms" required>
+            <label for="terms">I agree to the selling terms</label>
+        </p>
+
+        <p>
+            <input type="submit" value="Add product">
+            <input type="reset" value="Reset">
+        </p>
+
+    </form>
+
+    <hr>
+    <footer>
+        <p>&copy; ShopEasy</p>
+    </footer>
+
+</body>
+</html>

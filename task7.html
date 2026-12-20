@@ -1,0 +1,84 @@
+<!-- Name: Maria Syeda | Roll Number: [Your Roll Number] -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Course Registration</title>
+  <link rel="stylesheet" href="style7.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Course Registration Portal</h1>
+      <button type="button" id="darkModeBtn">Dark Mode</button>
+    </header>
+
+    <!-- Registration Form -->
+    <form id="registrationForm" novalidate>
+      <div class="form-group">
+        <label for="fullName">Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter your full name">
+        <span class="error-msg" id="nameError"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="student@university.edu">
+        <span class="error-msg" id="emailError"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="age">Age</label>
+        <input type="number" id="age" placeholder="Enter your age (17 - 60)">
+        <span class="error-msg" id="ageError"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Minimum 8 characters">
+        <span class="error-msg" id="passwordError"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="course">Select Course</label>
+        <select id="course">
+          <option value="">-- Choose a Course --</option>
+          <option value="Web Engineering">Web Engineering</option>
+          <option value="Database Systems">Database Systems</option>
+          <option value="Operating Systems">Operating Systems</option>
+          <option value="Software Quality Assurance">Software Quality Assurance</option>
+          <option value="Computer Networks">Computer Networks</option>
+        </select>
+        <span class="error-msg" id="courseError"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="comments">Comments</label>
+        <textarea id="comments" rows="3" placeholder="Optional remarks (max 100 characters)"></textarea>
+        <div class="char-counter" id="charCount">0 / 100 characters</div>
+        <span class="error-msg" id="commentsError"></span>
+      </div>
+
+      <div class="button-group">
+        <button type="submit" id="registerBtn">Register</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+    </form>
+
+    <!-- Confirmation Message Box (Hidden initially) -->
+    <div id="confirmationBox" class="hidden">
+      <p id="confirmationText"></p>
+      <button type="button" id="registerAnotherBtn">Register Another Student</button>
+    </div>
+
+    <!-- Registered Students Section -->
+    <section class="student-list-section">
+      <h2>Registered Students</h2>
+      <ul id="studentList"></ul>
+    </section>
+  </div>
+
+  <script src="script7.js"></script>
+</body>
+</html>

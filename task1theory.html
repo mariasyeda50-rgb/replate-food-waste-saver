@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morning Crumb Bakery</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #fcf8f2;
+      color: #333;
+    }
+    header, section {
+      background: #ffffff;
+      padding: 15px 20px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+    h1, h2 {
+      color: #7a4a21;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+    .badge {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      box-sizing: border-box;
+    }
+    input[type="radio"], input[type="checkbox"] {
+      width: auto;
+    }
+    button {
+      background: #7a4a21;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>Morning Crumb Bakery</h1>
+    <p>Fresh bread and cakes, baked every morning.</p>
+    <nav>
+      <a href="#menu">Menu</a> |
+      <a href="#order">Order</a> |
+      <a href="#hours">Hours</a> |
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Welcome -->
+    <section>
+      <h2>Welcome</h2>
+      <p>We bake in small batches, so arrive early for the best choice. You can also <a href="#order">order ahead</a>.</p>
+    </section>
+
+    <!-- Menu -->
+    <section id="menu">
+      <h2>Menu</h2>
+      <table>
+        <tr>
+          <th>Item</th>
+          <th>Description</th>
+          <th>Price</th>
+        </tr>
+        <tr>
+          <td>Sourdough loaf <span class="badge">Popular</span></td>
+          <td>Crusty outside, soft inside</td>
+          <td>$6.00</td>
+        </tr>
+        <tr>
+          <td>Butter croissant</td>
+          <td>Flaky and golden</td>
+          <td>$3.50</td>
+        </tr>
+        <tr>
+          <td>Chocolate cake slice</td>
+          <td>Rich, with dark chocolate icing</td>
+          <td>$4.75</td>
+        </tr>
+        <tr>
+          <td>Cinnamon roll</td>
+          <td>Topped with cream cheese glaze</td>
+          <td>$4.00</td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- Order Form -->
+    <section id="order">
+      <h2>Order ahead</h2>
+      <form onsubmit="alert('Order received! Thank you.'); return false;">
+        <p>
+          <label for="name">Your name:</label>
+          <input type="text" id="name" name="name" required placeholder="Enter your name">
+        </p>
+
+        <p>
+          <label for="email">Email:</label>
+          <input type="email" id="email" name="email" required placeholder="Enter your email">
+        </p>
+
+        <p>
+          <label for="item">What would you like?</label>
+          <select id="item" name="item">
+            <option>Sourdough loaf ($6.00)</option>
+            <option>Butter croissant ($3.50)</option>
+            <option>Chocolate cake slice ($4.75)</option>
+            <option>Cinnamon roll ($4.00)</option>
+          </select>
+        </p>
+
+        <p>
+          <label for="qty">How many?</label>
+          <input type="number" id="qty" name="qty" min="1" max="20" value="1">
+        </p>
+
+        <p>
+          <label for="date">Pickup date:</label>
+          <input type="date" id="date" name="date" required>
+        </p>
+
+        <p>How will you get it?<br>
+          <input type="radio" id="pickup" name="method" value="pickup" checked>
+          <label for="pickup">I'll pick it up</label><br>
+          <input type="radio" id="delivery" name="method" value="delivery">
+          <label for="delivery">Deliver to me</label>
+        </p>
+
+        <p>
+          <label for="notes">Anything else?</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Notes or special requests..."></textarea>
+        </p>
+
+        <p>
+          <input type="checkbox" id="news" name="news">
+          <label for="news">Email me about new treats</label>
+        </p>
+
+        <p>
+          <button type="submit">Place order</button>
+        </p>
+      </form>
+    </section>
+
+    <!-- Hours -->
+    <section id="hours">
+      <h2>Opening hours</h2>
+      <ul>
+        <li>Monday to Friday: 7 am to 6 pm</li>
+        <li>Saturday: 8 am to 4 pm</li>
+        <li>Sunday: Closed</li>
+      </ul>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact">
+      <h2>Contact us</h2>
+      <p>Phone: <a href="tel:+15550123456">555-012-3456</a></p>
+      <p>Email: <a href="mailto:hello@morningcrumb.example">hello@morningcrumb.example</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Morning Crumb Bakery. <a href="#">Back to top</a></p>
+  </footer>
+
+</body>
+</html>

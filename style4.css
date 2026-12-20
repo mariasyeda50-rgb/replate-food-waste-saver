@@ -1,0 +1,226 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f5f5;
+    color: #333333;
+    line-height: 1.6;
+}
+
+.header {
+    background-color: #222222;
+    position: sticky;
+    top: 0px;
+    z-index: 4;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.nav-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    color: #ff9900;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+
+.nav-links {
+    display: flex;
+    list-style: none;
+    gap: 24px;
+}
+
+.nav-links a {
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.nav-links a:hover {
+    color: #ff9900;
+}
+
+.hero-banner {
+    background-color: #cc3300; /* Simple solid red-orange */
+    height: 420px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #ffffff;
+    padding: 0 20px;
+}
+
+.hero-content h1 {
+    font-size: 3.2rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+}
+
+.hero-content p {
+    font-size: 1.15rem;
+    margin-bottom: 28px;
+    color: #ffeeee;
+}
+
+.btn-order {
+    display: inline-block;
+    background-color: #ff9900;
+    color: #222222;
+    padding: 12px 36px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    border-radius: 30px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+.btn-order:hover {
+    background-color: #e68a00;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.menu-section {
+    width: 100%;
+    max-width: 1200px;
+    margin: 50px auto;
+    padding: 0 20px;
+}
+
+.section-title {
+    text-align: center;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #222222;
+    margin-bottom: 40px;
+}
+
+.cards-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.card {
+    flex: 1;
+    background-color: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.food-photo {
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+
+.photo-biryani {
+    background-color: #e65c00; /* Solid Orange */
+}
+
+.photo-platter {
+    background-color: #2e8b57; /* Solid Sea Green */
+}
+
+.photo-cake {
+    background-color: #6b4423; /* Solid Brown */
+}
+
+.card-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.card-body h3 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #222222;
+    margin-bottom: 8px;
+}
+
+.card-body p {
+    font-size: 0.92rem;
+    color: #666666;
+    margin-bottom: 18px;
+    flex-grow: 1;
+}
+
+.card-body .price {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #cc3300;
+}
+
+/* Info Strip Section */
+.info-strip {
+    width: 100%;
+    max-width: 1200px;
+    margin: 60px auto 40px auto;
+    background-color: #fff8f0; /* Simple light cream */
+    border-radius: 12px;
+    padding: 30px 20px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    border: 1px solid #e0e0e0;
+}
+
+.info-column {
+    text-align: center;
+    flex: 1;
+}
+
+.info-column h4 {
+    color: #cc3300;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.info-column p {
+    color: #333333;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+
+.footer {
+    background-color: #222222;
+    color: #aaaaaa;
+    text-align: center;
+    padding: 20px;
+    font-size: 0.9rem;
+}

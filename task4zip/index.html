@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreshCart Express</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <h1>FreshCart Express</h1>
+      <div class="cart-badge-container">
+        <span class="cart-icon">🛒</span>
+        <span class="cart-badge-text">Cart Units: <strong id="header-cart-count">0</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- Notification Banner -->
+    <div id="notification" class="notification hidden" role="alert"></div>
+
+    <!-- Controls Section: Search & Category Filter -->
+    <section class="controls-section">
+      <div class="control-group">
+        <label for="search-input">Search Products:</label>
+        <input type="text" id="search-input" placeholder="Type product name..." autocomplete="off">
+      </div>
+      <div class="control-group">
+        <label for="category-select">Filter by Category:</label>
+        <select id="category-select">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Product Grid Section -->
+    <section class="products-section">
+      <h2>Our Products</h2>
+      <div id="products-grid" class="products-grid"></div>
+      <p id="no-products-msg" class="no-data-msg hidden">No products match your search or filter criteria.</p>
+    </section>
+
+    <!-- Shopping Cart Section -->
+    <section class="cart-section">
+      <h2>Your Shopping Cart</h2>
+      
+      <div id="cart-container">
+        <table id="cart-table" class="cart-table hidden">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product Name</th>
+              <th>Unit Price</th>
+              <th>Quantity</th>
+              <th>Line Total</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="cart-tbody"></tbody>
+        </table>
+        <p id="empty-cart-msg" class="no-data-msg">Your shopping cart is currently empty.</p>
+      </div>
+
+      <!-- Membership Selector -->
+      <div class="membership-container">
+        <label for="membership-select"><strong>Membership Tier:</strong></label>
+        <select id="membership-select">
+          <option value="Regular">Regular (0% Extra Discount)</option>
+          <option value="Silver">Silver (5% Extra Discount)</option>
+          <option value="Gold">Gold (10% Extra Discount)</option>
+        </select>
+      </div>
+
+      <!-- Bill Summary Breakdown -->
+      <div class="bill-summary">
+        <h3>Bill Summary</h3>
+        <div class="bill-row">
+          <span>Subtotal:</span>
+          <span id="bill-subtotal">Rs. 0</span>
+        </div>
+        <div class="bill-row">
+          <span>Volume Discount:</span>
+          <span id="bill-volume-discount">Rs. 0 (0%)</span>
+        </div>
+        <div class="bill-row">
+          <span>Membership Discount:</span>
+          <span id="bill-membership-discount">Rs. 0 (0%)</span>
+        </div>
+        <div class="bill-row">
+          <span>Delivery Charge:</span>
+          <span id="bill-delivery">Rs. 0</span>
+        </div>
+        <div class="bill-row highlight-row">
+          <span>Most Expensive Item in Cart:</span>
+          <span id="bill-expensive-item">None</span>
+        </div>
+        <div class="bill-row grand-total-row">
+          <span>Grand Total:</span>
+          <span id="bill-grand-total">Rs. 0</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="cart-actions">
+        <button id="btn-generate-receipt" class="btn btn-primary">Generate Receipt</button>
+        <button id="btn-clear-cart" class="btn btn-danger">Clear Cart</button>
+      </div>
+
+      <!-- Plain Text Receipt Display -->
+      <div id="receipt-container" class="receipt-container hidden">
+        <h3>Official Receipt</h3>
+        <pre id="receipt-output"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>&copy; FreshCart Express Online Grocery Store — Web Engineering Assessment</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

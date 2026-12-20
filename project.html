@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RePlate — Food Waste Saver</title>
+  <link rel="stylesheet" href="styleproject.css" />
+</head>
+<body>
+  <!-- Top Navigation & Role Switcher -->
+  <header class="navbar">
+    <a href="landing.html" class="nav-brand" title="Back to Front Page">
+      <span class="logo-icon">🍽️</span>
+      <div>
+        <h1>RePlate</h1>
+        <p class="tagline">Food Waste Saver • Campus & Community</p>
+      </div>
+    </a>
+
+    <div class="nav-controls">
+      <div class="role-switcher" role="group" aria-label="Switch User Role">
+        <button class="role-btn active" data-role="student">🎓 Student</button>
+        <button class="role-btn" data-role="ngo">🤝 Verified NGO</button>
+        <button class="role-btn" data-role="vendor">🏪 Vendor</button>
+        <button class="role-btn" data-role="admin">🛡️ Admin</button>
+      </div>
+
+      <button id="alertBellBtn" class="icon-btn" title="Favorite Vendor Alerts">
+        🔔 <span id="alertCount" class="badge">2</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Status Banner (Account rules, NGO verification, No-show simulation) -->
+  <section id="statusBar" class="status-bar"></section>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    <!-- Left / Main Column -->
+    <div class="main-panel">
+      <!-- View Tabs (Feed vs Map vs Vendor Portal vs Admin Approvals) -->
+      <div class="view-tabs">
+        <button class="tab-btn active" data-view="feedView">🔥 Live Food Deals</button>
+        <button class="tab-btn" data-view="mapView">🗺️ Nearby Pickup Map</button>
+        <button class="tab-btn hidden" id="vendorTabBtn" data-view="vendorView">➕ Post & Handover</button>
+        <button class="tab-btn hidden" id="adminTabBtn" data-view="adminView">🛡️ Account Approvals</button>
+      </div>
+
+      <!-- FEED VIEW -->
+      <section id="feedView" class="view-section active">
+        <div class="filter-bar" id="filterBar">
+          <button class="chip active" data-filter="ALL">All Deals</button>
+          <button class="chip" data-filter="Veg">🥗 Veg</button>
+          <button class="chip" data-filter="Non-Veg">🍗 Non-Veg</button>
+          <button class="chip" data-filter="Bakery">🥐 Bakery</button>
+          <button class="chip" data-filter="Desi/Meal">🍛 Desi/Meal</button>
+          <button class="chip" data-filter="Mystery">🎁 Mystery Bag</button>
+          <button class="chip" data-filter="NGO">💚 Free / NGO</button>
+          <button class="chip" data-filter="STARRED">⭐ Starred Vendors</button>
+        </div>
+
+        <div id="foodGrid" class="food-grid"></div>
+      </section>
+
+      <!-- INTERACTIVE MAP VIEW -->
+      <section id="mapView" class="view-section">
+        <div class="map-card">
+          <div class="map-header">
+            <div>
+              <h2>Live Campus & Local Pickup Radar</h2>
+              <p>Click any pin to inspect active surplus food and distance from Lahore Garrison University.</p>
+            </div>
+            <span class="legend">
+              <span class="dot paid"></span> Discounted Deal
+              <span class="dot free"></span> Free NGO Donation
+            </span>
+          </div>
+
+          <div class="interactive-map" id="interactiveMap">
+            <div class="map-grid-lines"></div>
+            <div class="you-pin" style="left: 50%; top: 52%;" title="Your Location (LGU Campus)">
+              📍 You (LGU)
+            </div>
+          </div>
+
+          <div id="mapSelectedCard" class="map-selected-details">
+            Select a vendor pin on the map to view available meals and claim directly.
+          </div>
+        </div>
+      </section>
+
+      <!-- VENDOR DASHBOARD VIEW -->
+      <section id="vendorView" class="view-section">
+        <div class="vendor-grid">
+          <div class="card">
+            <h2>Post Leftover Food / Donation</h2>
+            <p class="muted">Set 50%–70% off for students or Rs. 0 for verified NGOs. Auto-escalates to NGOs in the final 15 mins.</p>
+            <form id="postFoodForm" class="form-stack">
+              <label>
+                Vendor / Hostel Mess Name
+                <input type="text" id="vendorName" value="Al-Madina Hostel Mess" required />
+              </label>
+
+              <div class="form-row">
+                <label>
+                  Listing Type
+                  <select id="listingType">
+                    <option value="standard">Standard Meal Deal</option>
+                    <option value="mystery">🎁 Mystery Rescue Bag</option>
+                    <option value="ngo">💚 Free NGO Charity Batch</option>
+                  </select>
+                </label>
+
+                <label>
+                  Category / Dietary Tag
+                  <select id="foodCategory">
+                    <option value="Desi/Meal">Desi/Meal</option>
+                    <option value="Non-Veg">Non-Veg</option>
+                    <option value="Veg">Veg</option>
+                    <option value="Bakery">Bakery</option>
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                Food Title
+                <input type="text" id="foodTitle" placeholder="e.g., Chicken Biryani & Raita Box" required />
+              </label>
+
+              <div class="form-row">
+                <label>
+                  Original Price (Rs.)
+                  <input type="number" id="origPrice" value="400" min="50" required />
+                </label>
+                <label>
+                  Discounted Price (Rs.)
+                  <input type="number" id="discPrice" value="150" min="0" required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>
+                  Quantity Available
+                  <input type="number" id="foodQty" value="3" min="1" max="50" required />
+                </label>
+                <label>
+                  Pickup Window (Minutes, Max 120)
+                  <input type="number" id="pickupMins" value="45" min="10" max="120" required />
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Publish Live Listing</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Verify 4-Digit Pickup Code</h2>
+            <p class="muted">Enter the student or NGO coordinator's 4-digit code upon arrival to complete handover.</p>
+            <div class="verify-box">
+              <input type="text" id="verifyCodeInput" maxlength="4" placeholder="e.g. 4821" />
+              <button id="verifyCodeBtn" class="btn btn-primary">Confirm Handover</button>
+            </div>
+            <div id="verifyResult" class="verify-result"></div>
+
+            <hr class="divider" />
+            <h3>Demo Controls (Test Real-World Rules)</h3>
+            <p class="muted">Simulate edge cases from the RePlate system workflow:</p>
+            <div class="demo-actions">
+              <button id="fastForwardBtn" class="btn btn-outline">⏩ Fast-Forward Timers (-10 mins)</button>
+              <button id="simulateNoShowBtn" class="btn btn-danger-outline">⚠️ Simulate No-Show (+1 Strike)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN ACCOUNT & NGO APPROVAL VIEW -->
+      <section id="adminView" class="view-section">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2>Pending Account & NGO Approvals</h2>
+              <p class="muted">Review and accept or reject Customer (Student), Vendor, and NGO registration requests.</p>
+            </div>
+            <span class="pill" id="pendingCountBadge">0 Pending</span>
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Applicant</th>
+                  <th>Role</th>
+                  <th>Details / Verification</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminApplicationsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar">
+      <div class="card reservation-card">
+        <h3>🎟️ Active Reservation</h3>
+        <div id="activeBookingBox">
+          <p class="muted">No active meal reserved. Tap <strong>Claim in 1 Click</strong> on any listing to get your 4-digit pickup code.</p>
+        </div>
+      </div>
+
+      <div class="card signup-card">
+        <h3>📝 Create Account</h3>
+        <p class="muted">Register as a Customer, Vendor, or NGO. New requests go to Admin Approvals.</p>
+        <form id="registerForm" class="form-stack">
+          <label>
+            Full Name / Organization
+            <input type="text" id="regName" placeholder="e.g., Zainab Ali or Hope Kitchen" required />
+          </label>
+
+          <label>
+            Account Type
+            <select id="regRole">
+              <option value="Customer (Student)">Customer (Student)</option>
+              <option value="Vendor">Vendor (Restaurant / Mess)</option>
+              <option value="Verified NGO">Verified NGO</option>
+            </select>
+          </label>
+
+          <label>
+            Verification Details (Roll #, License, or NGO Reg #)
+            <input type="text" id="regMeta" placeholder="e.g., LGU Roll #155 or Reg #NGO-102" required />
+          </label>
+
+          <button type="submit" class="btn btn-primary">Submit for Approval</button>
+        </form>
+      </div>
+
+      <div class="card alerts-card">
+        <div class="card-header-row">
+          <h3>⭐ Favorite Vendor Alerts</h3>
+          <button id="clearAlertsBtn" class="link-btn" type="button">Clear</button>
+        </div>
+        <ul id="alertList" class="alert-list"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="scriptproject.js"></script>
+</body>
+</html>

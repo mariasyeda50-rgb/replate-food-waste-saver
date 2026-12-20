@@ -1,0 +1,28 @@
+{
+  "listings": [
+    {
+      "id": "101",
+      "vendor": "Al-Madina Hostel Mess",
+      "distance": "0.3 km",
+      "coords": { "x": 35, "y": 40 },
+      "title": "Chicken Biryani & Raita Box",
+      "category": "Desi/Meal",
+      "isMystery": false,
+      "isNGOFree": false,
+      "origPrice": 400,
+      "price": 150,
+      "qty": 4,
+      "expiresAt": "2026-12-17T06:00:00.000Z",
+      "escalated": false
+    }
+  ],
+  "applications": [
+    {
+      "id": "1",
+      "name": "Ayesha Tariq",
+      "roleType": "Customer (Student)",
+      "meta": "LGU Roll #204 • ayesha@lgu.edu.pk",
+      "status": "pending"
+    }
+  ]
+}

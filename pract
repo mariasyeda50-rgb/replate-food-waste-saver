@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive HTML Form Practice</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
+        fieldset { margin-bottom: 20px; padding: 15px; border-radius: 5px; border: 1px solid #ccc; }
+        legend { font-weight: bold; padding: 0 5px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: inline-block; width: 180px; font-weight: bold; }
+        input[type="text"], input[type="email"], input[type="password"], 
+        input[type="number"], input[type="url"], input[type="tel"], 
+        input[type="search"], select, textarea {
+            padding: 6px; width: 250px; box-sizing: border-box;
+        }
+        textarea { width: 100%; height: 80px; }
+        .actions { margin-top: 20px; }
+        button, input[type="submit"], input[type="reset"] {
+            padding: 8px 16px; margin-right: 10px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>HTML Form Controls & Attributes Practice</h1>
+
+    <!-- 
+      FORM ATTRIBUTES:
+      action: Target URL where form data is sent.
+      method: HTTP method (GET or POST).
+      enctype: Encoding type (multipart/form-data required for file uploads).
+      autocomplete: Enables/disables auto-fill (on/off).
+      novalidate: Disables browser default validation if present.
+    -->
+    <form action="/submit-demo" method="POST" enctype="multipart/form-data" autocomplete="on">
+
+        <!-- 1. TEXT INPUT TYPES -->
+        <fieldset>
+            <legend>Text & Numeric Inputs</legend>
+
+            <div class="form-group">
+                <label for="username">Username (Required):</label>
+                <input type="text" id="username" name="username" required placeholder="e.g. jondoe" minlength="3" maxlength="20">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required minlength="8">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address:</label>
+                <input type="email" id="email" name="email" placeholder="user@example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone (Tel):</label>
+                <input type="tel" id="phone" name="phone" pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}" placeholder="123-456-7890">
+            </div>
+
+            <div class="form-group">
+                <label for="website">Website (URL):</label>
+                <input type="url" id="website" name="website" placeholder="https://example.com">
+            </div>
+
+            <div class="form-group">
+                <label for="search">Search Query:</label>
+                <input type="search" id="search" name="search" placeholder="Type to search...">
+            </div>
+
+            <div class="form-group">
+                <label for="age">Age (Number):</label>
+                <input type="number" id="age" name="age" min="18" max="99" step="1" value="25">
+            </div>
+        </fieldset>
+
+        <!-- 2. CHOICES & SELECTIONS -->
+        <fieldset>
+            <legend>Selection & Choice Controls</legend>
+
+            <!-- Radio Buttons (Single Choice) -->
+            <div class="form-group">
+                <label>Gender:</label>
+                <input type="radio" id="male" name="gender" value="male">
+                <label for="male" style="width:auto;">Male</label>
+                
+                <input type="radio" id="female" name="gender" value="female">
+                <label for="female" style="width:auto;">Female</label>
+                
+                <input type="radio" id="other" name="gender" value="other">
+                <label for="other" style="width:auto;">Other</label>
+            </div>
+
+            <!-- Checkboxes (Multiple Choice) -->
+            <div class="form-group">
+                <label>Interests:</label>
+                <input type="checkbox" id="coding" name="interests" value="coding" checked>
+                <label for="coding" style="width:auto;">Coding</label>
+                
+                <input type="checkbox" id="music" name="interests" value="music">
+                <label for="music" style="width:auto;">Music</label>
+                
+                <input type="checkbox" id="sports" name="interests" value="sports">
+                <label for="sports" style="width:auto;">Sports</label>
+            </div>
+
+            <!-- Dropdown Select -->
+            <div class="form-group">
+                <label for="country">Country:</label>
+                <select id="country" name="country">
+                    <optgroup label="North America">
+                        <option value="us">United States</option>
+                        <option value="ca">Canada</option>
+                    </optgroup>
+                    <optgroup label="Europe">
+                        <option value="uk">United Kingdom</option>
+                        <option value="de">Germany</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <!-- Multi-Select Box -->
+            <div class="form-group">
+                <label for="skills">Skills (Hold Ctrl/Cmd):</label>
+                <select id="skills" name="skills" multiple size="3">
+                    <option value="html">HTML5</option>
+                    <option value="css">CSS3</option>
+                    <option value="js">JavaScript</option>
+                    <option value="python">Python</option>
+                </select>
+            </div>
+
+            <!-- Datalist (Autocomplete Dropdown) -->
+            <div class="form-group">
+                <label for="browser">Browser (Datalist):</label>
+                <input list="browsers" id="browser" name="browser" placeholder="Choose or type...">
+                <datalist id="browsers">
+                    <option value="Chrome">
+                    <option value="Firefox">
+                    <option value="Safari">
+                    <option value="Edge">
+                    <option value="Brave">
+                </datalist>
+            </div>
+        </fieldset>
+
+        <!-- 3. DATE, TIME & PICKERS -->
+        <fieldset>
+            <legend>Date, Time & Special Pickers</legend>
+
+            <div class="form-group">
+                <label for="dob">Date of Birth:</label>
+                <input type="date" id="dob" name="dob">
+            </div>
+
+            <div class="form-group">
+                <label for="appointment">Time:</label>
+                <input type="time" id="appointment" name="appointment">
+            </div>
+
+            <div class="form-group">
+                <label for="meeting">Date & Time (Local):</label>
+                <input type="datetime-local" id="meeting" name="meeting">
+            </div>
+
+            <div class="form-group">
+                <label for="month">Month Picker:</label>
+                <input type="month" id="month" name="month">
+            </div>
+
+            <div class="form-group">
+                <label for="week">Week Picker:</label>
+                <input type="week" id="week" name="week">
+            </div>
+
+            <div class="form-group">
+                <label for="fav_color">Favorite Color:</label>
+                <input type="color" id="fav_color" name="fav_color" value="#ff0000">
+            </div>
+
+            <div class="form-group">
+                <label for="volume">Volume (Range):</label>
+                <input type="range" id="volume" name="volume" min="0" max="100" step="5" value="50">
+            </div>
+        </fieldset>
+
+        <!-- 4. FILES, TEXTAREAS & HIDDEN FIELDS -->
+        <fieldset>
+            <legend>Files & Text Areas</legend>
+
+            <div class="form-group">
+                <label for="resume">Upload Resume (File):</label>
+                <input type="file" id="resume" name="resume" accept=".pdf,.docx">
+            </div>
+
+            <div class="form-group">
+                <label for="bio">Short Bio:</label><br>
+                <textarea id="bio" name="bio" rows="4" cols="50" placeholder="Tell us about yourself..."></textarea>
+            </div>
+
+            <!-- Read-only & Disabled Controls -->
+            <div class="form-group">
+                <label for="readonly-field">Read-Only Field:</label>
+                <input type="text" id="readonly-field" name="readonly" value="Cannot edit this" readonly>
+            </div>
+
+            <div class="form-group">
+                <label for="disabled-field">Disabled Field:</label>
+                <input type="text" id="disabled-field" name="disabled" value="Disabled completely" disabled>
+            </div>
+
+            <!-- Hidden Field (Not visible to users, sent with submission) -->
+            <input type="hidden" name="user_id" value="123456">
+        </fieldset>
+
+        <!-- 5. FORM ACTION BUTTONS -->
+        <div class="actions">
+            <!-- Submit Form Data -->
+            <input type="submit" value="Submit (Input)">
+            
+            <!-- Submit via Button -->
+            <button type="submit">Submit (Button)</button>
+
+            <!-- Reset All Fields -->
+            <input type="reset" value="Reset Form">
+
+            <!-- Generic Button (Usually used with JavaScript) -->
+            <button type="button" onclick="alert('Custom Action Triggered!')">Custom Action</button>
+        </div>
+
+    </form>
+
+</body>
+</html>

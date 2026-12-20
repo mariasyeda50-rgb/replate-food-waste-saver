@@ -1,0 +1,36 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f8fafc;
+}
+
+.enter-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 260px;
+  padding: 1.5rem 2.25rem;
+  background: #ffffff;
+  color: #166534;
+  text-decoration: none;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border: 2px solid #15803d;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.enter-box:hover {
+  background: #15803d;
+  color: #ffffff;
+  transform: translateY(-2px);
+}

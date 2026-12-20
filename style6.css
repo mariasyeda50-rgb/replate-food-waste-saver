@@ -1,0 +1,37 @@
+/* Name: Maria Syeda | Roll Number: [Your Roll Number] */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background-color: #f4f6f8;
+  color: #1e293b;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.card {
+  background-color: #ffffff;
+  max-width: 480px;
+  width: 100%;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin-bottom: 10px;
+}
+
+p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
