@@ -174,7 +174,7 @@ app.post("/api/bookings", async (req, res) => {
       return res.status(400).json({ error: "Listing unavailable or sold out" });
     }
 
-    const code = "RP-" + Math.floor(100000 + Math.random() * 900000);
+    const code = String(Math.floor(1000 + Math.random() * 9000));
     const bookingRes = await client.query(
       `INSERT INTO bookings (listing_id, code, status)
        VALUES ($1, $2, 'active')
@@ -211,21 +211,19 @@ app.post("/api/bookings", async (req, res) => {
 
 app.post("/api/handover/verify", async (req, res) => {
   try {
-    const rawCode = String(req.body?.code || "").trim().toUpperCase();
+    const rawCode = String(req.body?.code || "").replace(/\s+/g, "").trim();
     if (!rawCode) {
       return res.status(400).json({ error: "Code is required" });
     }
 
-    const normalized = rawCode.startsWith("RP-") ? rawCode : `RP-${rawCode}`;
-
+    const digitsOnly = rawCode.replace(/\D/g, "");
     const { rows } = await pool.query(
       `UPDATE bookings
        SET status = 'collected'
-       WHERE UPPER(TRIM(code)) = $1
-          OR UPPER(TRIM(code)) = $2
-          OR RIGHT(UPPER(TRIM(code)), 4) = $3
+       WHERE TRIM(code) = $1
+          OR RIGHT(REGEXP_REPLACE(TRIM(code), '\\D', '', 'g'), 4) = $2
        RETURNING *`,
-      [rawCode, normalized, rawCode.slice(-4)]
+      [rawCode, digitsOnly.slice(-4)]
     );
 
     if (!rows.length) return res.status(404).json({ error: "Code not found" });
