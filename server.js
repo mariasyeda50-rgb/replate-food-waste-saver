@@ -34,6 +34,16 @@ function normalizeRoleType(raw) {
   return value;
 }
 
+async function updateBookingStatus(id, status) {
+  return pool.query(
+    `UPDATE bookings
+     SET status = $2
+     WHERE id = $1
+     RETURNING *`,
+    [id, status]
+  );
+}
+
 app.get("/", (_req, res) => {
   res.sendFile(path.join(__dirname, "landing.html"));
 });
@@ -219,25 +229,32 @@ app.post("/api/handover/verify", async (req, res) => {
     const digitsOnly = rawCode.replace(/\D/g, "");
     const suffix4 = digitsOnly.slice(-4);
 
-    const { rows } = await pool.query(
-      `UPDATE bookings
-       SET status = 'collected'
-       WHERE id = (
-         SELECT id FROM bookings
-         WHERE TRIM(code) = $1
-            OR ($2 <> '' AND RIGHT(TRIM(code), 4) = $2)
-         ORDER BY id DESC
-         LIMIT 1
-       )
-       RETURNING *`,
+    const match = await pool.query(
+      `SELECT id FROM bookings
+       WHERE TRIM(code) = $1
+          OR ($2 <> '' AND RIGHT(TRIM(code), 4) = $2)
+       ORDER BY id DESC
+       LIMIT 1`,
       [rawCode, suffix4]
     );
 
-    if (!rows.length) {
+    if (!match.rows.length) {
       return res.status(404).json({ error: "Code not found" });
     }
 
-    return res.json({ ok: true, booking: rows[0] });
+    const bookingId = match.rows[0].id;
+    let updated;
+    try {
+      updated = await updateBookingStatus(bookingId, "collected");
+    } catch (err) {
+      if (err.code === "23514" && err.constraint === "bookings_status_check") {
+        updated = await updateBookingStatus(bookingId, "completed");
+      } else {
+        throw err;
+      }
+    }
+
+    return res.json({ ok: true, booking: updated.rows[0] });
   } catch (err) {
     console.error("POST /api/handover/verify error:", {
       code: err.code,
@@ -245,11 +262,9 @@ app.post("/api/handover/verify", async (req, res) => {
       detail: err.detail,
       constraint: err.constraint,
     });
-
     const status = ["23514", "23502", "22P02", "42703", "42P01"].includes(err.code)
       ? 400
       : 500;
-
     return res.status(status).json({
       error: err.message || "Failed to verify handover",
       code: err.code || "DB_ERROR",
