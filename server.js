@@ -217,20 +217,45 @@ app.post("/api/handover/verify", async (req, res) => {
     }
 
     const digitsOnly = rawCode.replace(/\D/g, "");
+    const suffix4 = digitsOnly.slice(-4);
+
     const { rows } = await pool.query(
       `UPDATE bookings
        SET status = 'collected'
-       WHERE TRIM(code) = $1
-          OR RIGHT(REGEXP_REPLACE(TRIM(code), '\\D', '', 'g'), 4) = $2
+       WHERE id = (
+         SELECT id FROM bookings
+         WHERE TRIM(code) = $1
+            OR ($2 <> '' AND RIGHT(TRIM(code), 4) = $2)
+         ORDER BY id DESC
+         LIMIT 1
+       )
        RETURNING *`,
-      [rawCode, digitsOnly.slice(-4)]
+      [rawCode, suffix4]
     );
 
-    if (!rows.length) return res.status(404).json({ error: "Code not found" });
-    res.json({ ok: true, booking: rows[0] });
+    if (!rows.length) {
+      return res.status(404).json({ error: "Code not found" });
+    }
+
+    return res.json({ ok: true, booking: rows[0] });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to verify handover" });
+    console.error("POST /api/handover/verify error:", {
+      code: err.code,
+      message: err.message,
+      detail: err.detail,
+      constraint: err.constraint,
+    });
+
+    const status = ["23514", "23502", "22P02", "42703", "42P01"].includes(err.code)
+      ? 400
+      : 500;
+
+    return res.status(status).json({
+      error: err.message || "Failed to verify handover",
+      code: err.code || "DB_ERROR",
+      detail: err.detail || null,
+      constraint: err.constraint || null,
+    });
   }
 });
 
