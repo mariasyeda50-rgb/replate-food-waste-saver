@@ -153,7 +153,8 @@ app.post("/api/listings", async (req, res) => {
 app.post("/api/bookings", async (req, res) => {
   const client = await pool.connect();
   try {
-    const listingId = Number(req.body.listingId ?? req.body.listing_id);
+    const body = req.body || {};
+    const listingId = Number(body.listingId ?? body.listing_id ?? body.id);
     if (!Number.isInteger(listingId) || listingId <= 0) {
       await client.query("ROLLBACK").catch(() => {});
       return res.status(400).json({ error: "Invalid listingId" });
@@ -176,17 +177,33 @@ app.post("/api/bookings", async (req, res) => {
     const code = "RP-" + Math.floor(100000 + Math.random() * 900000);
     const bookingRes = await client.query(
       `INSERT INTO bookings (listing_id, code, status)
-       VALUES ($1, $2, 'reserved')
+       VALUES ($1, $2, 'active')
        RETURNING *`,
       [listingId, code]
     );
 
     await client.query("COMMIT");
-    res.status(201).json({ booking: bookingRes.rows[0], listing: updated.rows[0] });
+    return res.status(201).json({
+      booking: bookingRes.rows[0],
+      listing: updated.rows[0],
+    });
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(err);
-    res.status(500).json({ error: "Failed to create booking" });
+    console.error("POST /api/bookings error:", {
+      code: err.code,
+      message: err.message,
+      detail: err.detail,
+      constraint: err.constraint,
+    });
+    const status = ["23514", "23502", "23503", "22P02", "22001", "42703", "42P01"].includes(err.code)
+      ? 400
+      : 500;
+    return res.status(status).json({
+      error: err.message || "Failed to create booking",
+      code: err.code || "DB_ERROR",
+      detail: err.detail || null,
+      constraint: err.constraint || null,
+    });
   } finally {
     client.release();
   }
