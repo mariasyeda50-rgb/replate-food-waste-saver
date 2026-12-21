@@ -50,49 +50,96 @@ app.get("/api/health", async (_req, res) => {
 
 app.get("/api/listings", async (_req, res) => {
   try {
-    const { rows } = await pool.query("SELECT * FROM listings ORDER BY id DESC");
-    res.json(rows);
+    let result;
+    try {
+      result = await pool.query("SELECT * FROM listings ORDER BY id DESC");
+    } catch (orderErr) {
+      if (orderErr.code === "42703") {
+        result = await pool.query("SELECT * FROM listings");
+      } else {
+        throw orderErr;
+      }
+    }
+    res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to load listings" });
+    console.error("GET /api/listings error:", {
+      code: err.code,
+      message: err.message,
+      detail: err.detail,
+    });
+    const status = ["42P01", "42703"].includes(err.code) ? 400 : 500;
+    res.status(status).json({
+      error: err.message || "Failed to load listings",
+      code: err.code || "DB_ERROR",
+      detail: err.detail || null,
+    });
   }
 });
 
 app.post("/api/listings", async (req, res) => {
   try {
-    const {
-      title,
-      vendor,
-      category,
-      qty,
-      price,
-      orig_price,
-      is_mystery,
-      is_ngo_free,
-      expires_at,
-    } = req.body;
+    const body = req.body || {};
+    const title = String(body.title || "").trim();
+    const vendor = String(body.vendor || body.vendor_name || "Campus Vendor").trim();
+    const category = String(body.category || body.dietary || "Non-Veg").trim();
+    const qty = Math.max(1, Number(body.qty ?? body.quantity) || 1);
+    const price = Number(body.price ?? body.discounted_price) || 0;
+    const origPrice = Number(body.orig_price ?? body.original_price) || price;
+    const listingType = String(body.listing_type || body.type || "").toLowerCase();
+    const isMystery =
+      body.is_mystery !== undefined
+        ? Boolean(body.is_mystery)
+        : listingType.includes("mystery");
+    const isNgoFree =
+      body.is_ngo_free !== undefined
+        ? Boolean(body.is_ngo_free)
+        : listingType.includes("ngo") || price === 0;
+
+    let expiresAt = null;
+    if (body.expires_at) {
+      const parsed = new Date(body.expires_at);
+      expiresAt = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+    } else if (
+      body.pickup_minutes !== undefined ||
+      body.window_minutes !== undefined ||
+      body.pickup_window !== undefined
+    ) {
+      const rawMins = body.pickup_minutes ?? body.window_minutes ?? body.pickup_window;
+      const mins = Math.min(120, Math.max(1, Number(rawMins) || 45));
+      expiresAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
+    }
+
+    if (!title) {
+      return res.status(400).json({ error: "title is required" });
+    }
 
     const { rows } = await pool.query(
       `INSERT INTO listings
         (title, vendor, category, qty, price, orig_price, is_mystery, is_ngo_free, expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        RETURNING *`,
-      [
-        title,
-        vendor,
-        category || "Meal",
-        Number(qty) || 1,
-        Number(price) || 0,
-        Number(orig_price) || 0,
-        Boolean(is_mystery),
-        Boolean(is_ngo_free),
-        expires_at || null,
-      ]
+      [title, vendor, category, qty, price, origPrice, isMystery, isNgoFree, expiresAt]
     );
-    res.status(201).json(rows[0]);
+
+    return res.status(201).json(rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to create listing" });
+    console.error("POST /api/listings error:", {
+      code: err.code,
+      message: err.message,
+      detail: err.detail,
+      constraint: err.constraint,
+    });
+
+    const status = ["23514", "23502", "22P02", "22007", "42703", "42P01"].includes(err.code)
+      ? 400
+      : 500;
+
+    return res.status(status).json({
+      error: err.message || "Failed to create listing",
+      code: err.code || "DB_ERROR",
+      detail: err.detail || null,
+      constraint: err.constraint || null,
+    });
   }
 });
 
