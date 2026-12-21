@@ -169,30 +169,33 @@ app.get("/api/applications", async (_req, res) => {
 app.post("/api/applications", async (req, res) => {
   try {
     const name = String(req.body?.name || "").trim();
-    const rawRole = String(req.body?.role_type ?? req.body?.roleType ?? "donor").trim();
+    const rawRole = String(req.body?.role_type ?? req.body?.roleType ?? "").trim();
     const metaValue = req.body?.meta;
+
+    const fallbackMeta = [req.body?.email, req.body?.organization]
+      .map((v) => String(v || "").trim())
+      .filter(Boolean)
+      .join(" | ");
+
     const serializedMeta =
-      metaValue === undefined || metaValue === null
-        ? null
-        : typeof metaValue === "string"
+      metaValue !== undefined && metaValue !== null
+        ? typeof metaValue === "string"
           ? metaValue.trim()
-          : JSON.stringify(metaValue);
+          : JSON.stringify(metaValue)
+        : fallbackMeta || null;
 
-    const email = String(req.body?.email || "").trim() || serializedMeta || "";
-    const organization = String(req.body?.organization || "").trim() || serializedMeta || "";
-
-    if (!name) {
-      return res.status(400).json({ error: "name is required" });
+    if (!name || !rawRole) {
+      return res.status(400).json({ error: "name and roleType are required" });
     }
 
     const normalizedRole = normalizeRoleType(rawRole);
 
     const runInsert = (roleToInsert) =>
       pool.query(
-        `INSERT INTO applications (name, email, role_type, organization, status)
-         VALUES ($1, $2, $3, $4, 'pending')
+        `INSERT INTO applications (name, role_type, meta, status)
+         VALUES ($1, $2, $3, 'pending')
          RETURNING *`,
-        [name, email, roleToInsert, organization]
+        [name, roleToInsert, serializedMeta]
       );
 
     let result;
