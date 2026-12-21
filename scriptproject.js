@@ -1,102 +1,150 @@
-// --- INITIAL APPLICATION STATE ---
+const UI_STATE_KEY = 'replate_ui_state';
+const BOOKING_STORAGE_KEY = 'replate_active_booking';
+const RAILWAY_ORIGIN = 'https://replate-food-waste-saver-production.up.railway.app';
+
+const API_BASE =
+  window.location.hostname.endsWith('.up.railway.app') ||
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1'
+    ? ''
+    : RAILWAY_ORIGIN;
+
+const API_BASE =
+  window.location.hostname.endsWith('.up.railway.app')
+    ? ''
+    : RAILWAY_ORIGIN;
+
+async function apiRequest(path, { method = 'GET', body } = {}) {
+  const options = {
+    method,
+    headers: {},
+  };
+
+  if (body !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, options);
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await res.json().catch(() => ({}))
+    : await res.text().catch(() => '');
+
+  if (!res.ok) {
+    const serverMessage =
+      (typeof data === 'object' && data && (data.error || data.message)) ||
+      (typeof data === 'string' && data.trim()) ||
+      `Request failed (${res.status})`;
+    const err = new Error(serverMessage);
+    err.status = res.status;
+    err.payload = data;
+    throw err;
+  }
+
+  return data;
+}
+
+// --- MAPPERS (PostgreSQL snake_case -> UI shape) ---
+function mapListing(row) {
+  const expiresMs = row.expires_at ? new Date(row.expires_at).getTime() : Date.now();
+  const secondsLeft = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
+  const idNum = Number(row.id) || 1;
+
+  return {
+    id: row.id,
+    vendor: row.vendor,
+    distance: row.distance || `${(0.2 + ((idNum * 7) % 8) / 10).toFixed(1)} km`,
+    coords: {
+      x: 20 + ((idNum * 29) % 60),
+      y: 22 + ((idNum * 37) % 56),
+    },
+    title: row.title,
+    category: row.category,
+    isMystery: Boolean(row.is_mystery),
+    isNGOFree: Boolean(row.is_ngo_free),
+    origPrice: Number(row.orig_price) || 0,
+    price: Number(row.price) || 0,
+    qty: Number(row.qty) || 0,
+    secondsLeft,
+    escalated: Boolean(row.is_ngo_free && secondsLeft <= 15 * 60),
+  };
+}
+
+function mapApplication(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    roleType: row.role_type,
+    meta: row.meta || '',
+    status: row.status || 'pending',
+  };
+}
+
+// --- STORAGE HELPERS ---
+function loadSavedBooking() {
+  try {
+    const raw = localStorage.getItem(BOOKING_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBooking(booking) {
+  state.activeBooking = booking;
+  try {
+    if (booking) {
+      localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(booking));
+    } else {
+      localStorage.removeItem(BOOKING_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+// --- STATE ---
 const state = {
   role: 'student', // 'student' | 'ngo' | 'vendor' | 'admin'
   activeFilter: 'ALL',
   starredVendors: ['Al-Madina Hostel Mess', 'Crust & Crumb Bakery'],
   noShowStrikes: 0,
   blockedUntil: null,
-  ngoVerified: false, // Becomes true when Admin approves the NGO request
-  activeBooking: null, // { foodId, title, vendor, code, isFree }
-  alerts: [
-    '⭐ Al-Madina Hostel Mess just listed Chicken Biryani at 60% off!',
-    '⭐ Crust & Crumb Bakery added 2 Mystery Rescue Bags.'
-  ],
-  pendingApplications: [
-    {
-      id: 1,
-      name: 'Ayesha Tariq',
-      roleType: 'Customer (Student)',
-      meta: 'LGU Roll #204 • ayesha@lgu.edu.pk',
-      status: 'pending'
-    },
-    {
-      id: 2,
-      name: 'Bismillah Bakers & Sweets',
-      roleType: 'Vendor',
-      meta: 'Main Blvd, DHA Lahore • Food License #PK-8821',
-      status: 'pending'
-    },
-    {
-      id: 3,
-      name: 'Rizq-e-Halal Welfare Foundation',
-      roleType: 'Verified NGO',
-      meta: 'Reg #NGO-4491 • Shelter & Ration Drive',
-      status: 'pending'
-    }
-  ],
-  listings: [
-    {
-      id: 101,
-      vendor: 'Al-Madina Hostel Mess',
-      distance: '0.3 km',
-      coords: { x: 35, y: 40 },
-      title: 'Chicken Biryani & Raita Box',
-      category: 'Desi/Meal',
-      isMystery: false,
-      isNGOFree: false,
-      origPrice: 400,
-      price: 150,
-      qty: 4,
-      secondsLeft: 42 * 60,
-      escalated: false
-    },
-    {
-      id: 102,
-      vendor: 'Crust & Crumb Bakery',
-      distance: '0.6 km',
-      coords: { x: 68, y: 32 },
-      title: 'Bakery Mystery Rescue Bag (Assorted)',
-      category: 'Bakery',
-      isMystery: true,
-      isNGOFree: false,
-      origPrice: 650,
-      price: 220,
-      qty: 2,
-      secondsLeft: 14 * 60, // Will auto-escalate to Free NGO mode below 15 mins!
-      escalated: false
-    },
-    {
-      id: 103,
-      vendor: 'Lahore Tikka & Karahi House',
-      distance: '0.9 km',
-      coords: { x: 72, y: 70 },
-      title: 'Bulk Daal Chawal & Naan (15 Meals)',
-      category: 'Veg',
-      isMystery: false,
-      isNGOFree: true,
-      origPrice: 2200,
-      price: 0,
-      qty: 1,
-      secondsLeft: 55 * 60,
-      escalated: false
-    },
-    {
-      id: 104,
-      vendor: 'Campus Grill Cafe',
-      distance: '0.2 km',
-      coords: { x: 28, y: 68 },
-      title: 'Grilled Zinger Wrap & Fries',
-      category: 'Non-Veg',
-      isMystery: false,
-      isNGOFree: false,
-      origPrice: 500,
-      price: 200,
-      qty: 1, // Tests No Double Booking lock
-      secondsLeft: 28 * 60,
-      escalated: false
-    }
-  ]
+  ngoVerified: false,
+  activeBooking: loadSavedBooking(),
+  alerts: [],
+  pendingApplications: [],
+  listings: [],
 };
+
+function saveUiState() {
+  try {
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+      role: state.role,
+      activeView: document.querySelector('.view-section.active')?.id || 'feedView',
+      starredVendors: state.starredVendors,
+      noShowStrikes: state.noShowStrikes,
+      blockedUntil: state.blockedUntil,
+    }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function restoreUiState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(UI_STATE_KEY) || 'null');
+    if (!saved) return null;
+    if (saved.role) state.role = saved.role;
+    if (Array.isArray(saved.starredVendors)) state.starredVendors = saved.starredVendors;
+    if (typeof saved.noShowStrikes === 'number') state.noShowStrikes = saved.noShowStrikes;
+    state.blockedUntil = saved.blockedUntil || null;
+    return saved.activeView || 'feedView';
+  } catch {
+    return null;
+  }
+}
 
 // --- DOM ELEMENTS ---
 const foodGrid = document.getElementById('foodGrid');
@@ -124,6 +172,38 @@ function isUserBlocked() {
   return state.blockedUntil && Date.now() < state.blockedUntil;
 }
 
+function pushAlert(text) {
+  state.alerts.unshift(text);
+  renderAlerts();
+}
+
+// --- DATA SYNC ---
+async function syncListingsFromServer() {
+  try {
+    const rows = await apiRequest('/api/listings');
+    state.listings = Array.isArray(rows) ? rows.map(mapListing) : [];
+    renderFoodGrid();
+    renderMap();
+  } catch (err) {
+    showToast(`⚠️ Failed to load listings: ${err.message}`);
+  }
+}
+
+async function syncApplicationsFromServer() {
+  try {
+    const rows = await apiRequest('/api/applications');
+    state.pendingApplications = Array.isArray(rows) ? rows.map(mapApplication) : [];
+    state.ngoVerified = state.pendingApplications.some(
+      a => a.roleType === 'Verified NGO' && a.status === 'approved'
+    );
+    renderAdminTable();
+    renderStatusBar();
+    renderFoodGrid();
+  } catch (err) {
+    showToast(`⚠️ Failed to load applications: ${err.message}`);
+  }
+}
+
 // --- AUTO-CHARITY ESCALATION & EXPIRY ENGINE ---
 function tickTimers() {
   let changed = false;
@@ -131,7 +211,6 @@ function tickTimers() {
   state.listings = state.listings.filter(item => {
     item.secondsLeft -= 1;
 
-    // Auto-Charity Escalation in final 15 minutes (900 seconds)
     if (!item.isNGOFree && !item.escalated && item.secondsLeft > 0 && item.secondsLeft <= 15 * 60) {
       item.isNGOFree = true;
       item.price = 0;
@@ -140,7 +219,6 @@ function tickTimers() {
       changed = true;
     }
 
-    // Remove expired food automatically so nobody gets stale food
     if (item.secondsLeft <= 0) {
       changed = true;
       return false;
@@ -150,11 +228,6 @@ function tickTimers() {
 
   renderFoodGrid();
   if (changed) renderMap();
-}
-
-function pushAlert(text) {
-  state.alerts.unshift(text);
-  renderAlerts();
 }
 
 // --- RENDER FUNCTIONS ---
@@ -213,10 +286,9 @@ function renderFoodGrid() {
       ? Math.round(((item.origPrice - item.price) / item.origPrice) * 100)
       : 100;
 
-    // Determine button eligibility by role & safety rules
     let btnLabel = '⚡ Claim in 1 Click';
     let btnDisabled = false;
-    let btnClass = item.isNGOFree ? 'btn btn-ngo' : 'btn btn-primary';
+    const btnClass = item.isNGOFree ? 'btn btn-ngo' : 'btn btn-primary';
 
     if (item.qty <= 0) {
       btnLabel = 'Sold Out / Claimed';
@@ -251,7 +323,7 @@ function renderFoodGrid() {
               ${item.isNGOFree ? '<span class="pill ngo">💚 Free NGO</span>' : `<span class="pill">${discountPct}% OFF</span>`}
               ${isUrgent ? '<span class="pill urgent">Final 15m</span>' : ''}
             </div>
-            <button class="star-btn ${isStarred ? 'starred' : ''}" onclick="toggleStar('${item.vendor}')" title="Star Favorite Vendor">
+            <button class="star-btn ${isStarred ? 'starred' : ''}" onclick="toggleStar('${item.vendor.replace(/'/g, "\\'")}')" title="Star Favorite Vendor">
               ★
             </button>
           </div>
@@ -319,6 +391,7 @@ function renderAlerts() {
 
 function renderMap() {
   const mapEl = document.getElementById('interactiveMap');
+  if (!mapEl) return;
   mapEl.querySelectorAll('.vendor-pin').forEach(p => p.remove());
 
   state.listings.forEach(item => {
@@ -345,6 +418,11 @@ function renderAdminTable() {
 
   const pendingCount = state.pendingApplications.filter(a => a.status === 'pending').length;
   badge.textContent = `${pendingCount} Pending`;
+
+  if (state.pendingApplications.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">No applications yet.</td></tr>`;
+    return;
+  }
 
   tbody.innerHTML = state.pendingApplications.map(app => {
     const statusClass =
@@ -373,10 +451,9 @@ function renderAdminTable() {
 }
 
 // --- USER & ADMIN ACTIONS ---
-window.claimItem = function (id) {
+window.claimItem = async function (id) {
   if (isUserBlocked()) return;
 
-  // Simulated atomic database lock check to prevent double-booking
   const item = state.listings.find(x => x.id === id);
   if (!item || item.qty <= 0 || item.secondsLeft <= 0) {
     showToast('⚠️ Sorry! Another user just claimed the last portion.');
@@ -394,21 +471,31 @@ window.claimItem = function (id) {
     return;
   }
 
-  // Decrement stock & issue 4-digit pickup code
-  item.qty -= 1;
-  const code = Math.floor(1000 + Math.random() * 9000);
+  try {
+    const result = await apiRequest('/api/bookings', {
+      method: 'POST',
+      body: { listingId: Number(id) },
+    });
 
-  state.activeBooking = {
-    foodId: item.id,
-    title: item.title,
-    vendor: item.vendor,
-    code: String(code),
-    isFree: item.isNGOFree
-  };
+    const updatedListing = mapListing(result.listing);
+    const idx = state.listings.findIndex(x => x.id === updatedListing.id);
+    if (idx >= 0) state.listings[idx] = updatedListing;
 
-  showToast(`🎉 Reserved! Your 4-digit pickup code is ${code}`);
-  renderFoodGrid();
-  renderBooking();
+    saveBooking({
+      foodId: updatedListing.id,
+      title: updatedListing.title,
+      vendor: updatedListing.vendor,
+      code: String(result.booking.code),
+      isFree: updatedListing.isNGOFree,
+    });
+
+    showToast(`🎉 Reserved! Your 4-digit pickup code is ${result.booking.code}`);
+    renderFoodGrid();
+    renderBooking();
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
+    await syncListingsFromServer();
+  }
 };
 
 window.toggleStar = function (vendorName) {
@@ -420,6 +507,7 @@ window.toggleStar = function (vendorName) {
     state.starredVendors.push(vendorName);
     showToast(`⭐ Starred ${vendorName}! You will get instant alerts.`);
   }
+  saveUiState();
   renderFoodGrid();
 };
 
@@ -427,7 +515,7 @@ window.completePickupAndRate = function () {
   const rating = prompt('Rate food freshness after pickup (1 to 5 stars):', '5');
   if (rating) {
     showToast(`⭐ Thanks! Freshness rated ${rating}/5. Zero food wasted!`);
-    state.activeBooking = null;
+    saveBooking(null);
     renderBooking();
     renderFoodGrid();
   }
@@ -435,35 +523,42 @@ window.completePickupAndRate = function () {
 
 window.cancelBooking = function () {
   if (!state.activeBooking) return;
-  const item = state.listings.find(x => x.id === state.activeBooking.foodId);
-  if (item) item.qty += 1;
-  state.activeBooking = null;
-  showToast('Reservation cancelled and meal returned to live feed.');
+  saveBooking(null);
+  showToast('Local ticket cleared. Refreshing live stock...');
   renderBooking();
-  renderFoodGrid();
+  syncListingsFromServer();
 };
 
 window.resetStrikes = function () {
   state.noShowStrikes = 0;
   state.blockedUntil = null;
+  saveUiState();
   renderStatusBar();
   renderFoodGrid();
   showToast('Account strikes reset.');
 };
 
-window.updateApplicationStatus = function (id, newStatus) {
-  const app = state.pendingApplications.find(item => item.id === id);
-  if (!app) return;
-  app.status = newStatus;
+window.updateApplicationStatus = async function (id, newStatus) {
+  try {
+    const updatedRow = await apiRequest(`/api/applications/${Number(id)}`, {
+      method: 'PATCH',
+      body: { status: newStatus },
+    });
+    const updated = mapApplication(updatedRow);
+    const idx = state.pendingApplications.findIndex(item => item.id === updated.id);
+    if (idx >= 0) state.pendingApplications[idx] = updated;
 
-  if (app.roleType === 'Verified NGO') {
-    state.ngoVerified = newStatus === 'approved';
+    state.ngoVerified = state.pendingApplications.some(
+      a => a.roleType === 'Verified NGO' && a.status === 'approved'
+    );
+
+    showToast(`${updated.name} marked as ${newStatus.toUpperCase()}.`);
+    renderAdminTable();
+    renderStatusBar();
+    renderFoodGrid();
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
   }
-
-  showToast(`${app.name} marked as ${newStatus.toUpperCase()}.`);
-  renderAdminTable();
-  renderStatusBar();
-  renderFoodGrid();
 };
 
 // --- EVENT LISTENERS ---
@@ -483,12 +578,14 @@ document.querySelectorAll('.role-btn').forEach(btn => {
       vendorTabBtn.click();
     } else if (state.role === 'admin') {
       adminTabBtn.click();
+      syncApplicationsFromServer();
     } else {
       document.querySelector('[data-view="feedView"]').click();
     }
 
     renderStatusBar();
     renderFoodGrid();
+    saveUiState();
   });
 });
 
@@ -498,6 +595,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.add('active');
     document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
     document.getElementById(btn.dataset.view).classList.add('active');
+    saveUiState();
   });
 });
 
@@ -516,7 +614,7 @@ document.getElementById('clearAlertsBtn').addEventListener('click', () => {
 });
 
 // Registration: Submit Customer, Vendor, or NGO Account for Admin Approval
-document.getElementById('registerForm').addEventListener('submit', e => {
+document.getElementById('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
 
   const name = document.getElementById('regName').value.trim();
@@ -525,21 +623,22 @@ document.getElementById('registerForm').addEventListener('submit', e => {
 
   if (!name || !meta) return;
 
-  state.pendingApplications.unshift({
-    id: Date.now(),
-    name,
-    roleType,
-    meta,
-    status: 'pending'
-  });
-
-  renderAdminTable();
-  e.target.reset();
-  showToast(`📝 Application submitted for ${name} (${roleType}). Check Admin tab to approve!`);
+  try {
+    const createdRow = await apiRequest('/api/applications', {
+      method: 'POST',
+      body: { name, roleType, meta },
+    });
+    state.pendingApplications.unshift(mapApplication(createdRow));
+    renderAdminTable();
+    e.target.reset();
+    showToast(`📝 Application submitted for ${name} (${roleType}). Check Admin tab to approve!`);
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
+  }
 });
 
 // Vendor: Publish New Listing
-document.getElementById('postFoodForm').addEventListener('submit', e => {
+document.getElementById('postFoodForm').addEventListener('submit', async e => {
   e.preventDefault();
   const vendor = document.getElementById('vendorName').value.trim();
   const type = document.getElementById('listingType').value;
@@ -549,47 +648,65 @@ document.getElementById('postFoodForm').addEventListener('submit', e => {
   const isNGOFree = type === 'ngo';
   const price = isNGOFree ? 0 : Number(document.getElementById('discPrice').value);
   const qty = Number(document.getElementById('foodQty').value);
-  const mins = Math.min(120, Math.max(10, Number(document.getElementById('pickupMins').value)));
+  const pickupMins = Math.min(120, Math.max(10, Number(document.getElementById('pickupMins').value)));
 
-  const newListing = {
-    id: Date.now(),
-    vendor,
-    distance: '0.4 km',
-    coords: { x: 20 + Math.floor(Math.random() * 60), y: 20 + Math.floor(Math.random() * 60) },
-    title,
-    category,
-    isMystery: type === 'mystery',
-    isNGOFree,
-    origPrice,
-    price,
-    qty,
-    secondsLeft: mins * 60,
-    escalated: false
-  };
+  try {
+    const createdRow = await apiRequest('/api/listings', {
+      method: 'POST',
+      body: {
+        vendor,
+        title,
+        category,
+        origPrice,
+        price,
+        qty,
+        isMystery: type === 'mystery',
+        isNGOFree,
+        pickupMins,
+      },
+    });
 
-  state.listings.unshift(newListing);
+    const newListing = mapListing(createdRow);
+    state.listings.unshift(newListing);
 
-  if (state.starredVendors.includes(vendor)) {
-    pushAlert(`⭐ ${vendor} just posted "${title}" (${isNGOFree ? 'Free NGO' : 'Rs. ' + price})!`);
+    if (state.starredVendors.includes(vendor)) {
+      pushAlert(`⭐ ${vendor} just posted "${title}" (${isNGOFree ? 'Free NGO' : 'Rs. ' + price})!`);
+    }
+
+    e.target.reset();
+    renderFoodGrid();
+    renderMap();
+    showToast('✅ Surplus listing published live!');
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
   }
-
-  e.target.reset();
-  renderFoodGrid();
-  renderMap();
-  showToast('✅ Surplus listing published live!');
 });
 
 // Vendor: Verify 4-digit Pickup Code
-document.getElementById('verifyCodeBtn').addEventListener('click', () => {
+document.getElementById('verifyCodeBtn').addEventListener('click', async () => {
   const entered = document.getElementById('verifyCodeInput').value.trim();
   const resEl = document.getElementById('verifyResult');
 
-  if (state.activeBooking && entered === state.activeBooking.code) {
-    resEl.innerHTML = `<p style="color:var(--primary);font-weight:700;">✅ Valid Code! Hand over "${state.activeBooking.title}".</p>`;
-    state.activeBooking = null;
-    renderBooking();
-  } else {
-    resEl.innerHTML = `<p style="color:var(--danger);font-weight:700;">❌ Invalid or expired pickup code.</p>`;
+  if (!entered) {
+    resEl.innerHTML = `<p style="color:var(--danger);font-weight:700;">❌ Please enter a 4-digit pickup code.</p>`;
+    return;
+  }
+
+  try {
+    const result = await apiRequest('/api/handover/verify', {
+      method: 'POST',
+      body: { code: entered },
+    });
+
+    resEl.innerHTML = `<p style="color:var(--primary);font-weight:700;">✅ Valid Code (${result.booking.code})! Handover completed.</p>`;
+
+    if (state.activeBooking && state.activeBooking.code === entered) {
+      saveBooking(null);
+      renderBooking();
+    }
+    showToast('✅ Pickup verified and marked completed!');
+  } catch (err) {
+    resEl.innerHTML = `<p style="color:var(--danger);font-weight:700;">❌ ${err.message}</p>`;
   }
 });
 
@@ -604,19 +721,37 @@ document.getElementById('simulateNoShowBtn').addEventListener('click', () => {
   state.noShowStrikes += 1;
   if (state.noShowStrikes >= 2) {
     state.blockedUntil = Date.now() + 24 * 60 * 60 * 1000;
-    state.activeBooking = null;
+    saveBooking(null);
     renderBooking();
   }
+  saveUiState();
   renderStatusBar();
   renderFoodGrid();
   showToast(`⚠️ No-show recorded (${state.noShowStrikes}/2 strikes).`);
 });
 
 // --- BOOTSTRAP ---
-renderStatusBar();
-renderFoodGrid();
-renderBooking();
-renderAlerts();
-renderMap();
-renderAdminTable();
-setInterval(tickTimers, 1000);
+async function initApp() {
+  const savedView = restoreUiState();
+  if (savedView) {
+    document.querySelectorAll('.role-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.role === state.role)
+    );
+    document.getElementById('vendorTabBtn')?.classList.toggle('hidden', state.role !== 'vendor');
+    document.getElementById('adminTabBtn')?.classList.toggle('hidden', state.role !== 'admin');
+    document.querySelectorAll('.tab-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.view === savedView)
+    );
+    document.querySelectorAll('.view-section').forEach(s =>
+      s.classList.toggle('active', s.id === savedView)
+    );
+  }
+
+  renderStatusBar();
+  renderBooking();
+  renderAlerts();
+  await Promise.all([syncListingsFromServer(), syncApplicationsFromServer()]);
+  setInterval(tickTimers, 1000);
+}
+
+initApp();
