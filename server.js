@@ -95,17 +95,24 @@ app.post("/api/listings", async (req, res) => {
         ? Boolean(body.is_ngo_free)
         : listingType.includes("ngo") || price === 0;
 
+    const rawExpiry =
+      body.expires_at ??
+      body.expiresAt ??
+      body.pickup_minutes ??
+      body.pickupMinutes ??
+      body.window_minutes ??
+      body.pickup_window ??
+      body.minutes ??
+      45;
+
     let expiresAt = null;
-    if (body.expires_at) {
-      const parsed = new Date(body.expires_at);
-      expiresAt = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-    } else if (
-      body.pickup_minutes !== undefined ||
-      body.window_minutes !== undefined ||
-      body.pickup_window !== undefined
-    ) {
-      const rawMins = body.pickup_minutes ?? body.window_minutes ?? body.pickup_window;
-      const mins = Math.min(120, Math.max(1, Number(rawMins) || 45));
+    if (typeof rawExpiry === "string" && Number.isNaN(Number(rawExpiry))) {
+      const parsed = new Date(rawExpiry);
+      expiresAt = Number.isNaN(parsed.getTime())
+        ? new Date(Date.now() + 45 * 60 * 1000).toISOString()
+        : parsed.toISOString();
+    } else {
+      const mins = Math.min(120, Math.max(1, Number(rawExpiry) || 45));
       expiresAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
     }
 
