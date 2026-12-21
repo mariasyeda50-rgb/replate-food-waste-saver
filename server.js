@@ -10,6 +10,7 @@ if (!process.env.DATABASE_URL) {
   console.error("Missing DATABASE_URL in environment");
   process.exit(1);
 }
+
 const useSsl =
   process.env.DATABASE_URL.includes("rlwy.net") ||
   process.env.DATABASE_URL.includes("sslmode=require") ||
@@ -210,14 +211,23 @@ app.post("/api/bookings", async (req, res) => {
 
 app.post("/api/handover/verify", async (req, res) => {
   try {
-    const code = String(req.body?.code || "").trim();
+    const rawCode = String(req.body?.code || "").trim().toUpperCase();
+    if (!rawCode) {
+      return res.status(400).json({ error: "Code is required" });
+    }
+
+    const normalized = rawCode.startsWith("RP-") ? rawCode : `RP-${rawCode}`;
+
     const { rows } = await pool.query(
       `UPDATE bookings
        SET status = 'collected'
-       WHERE code = $1
+       WHERE UPPER(TRIM(code)) = $1
+          OR UPPER(TRIM(code)) = $2
+          OR RIGHT(UPPER(TRIM(code)), 4) = $3
        RETURNING *`,
-      [code]
+      [rawCode, normalized, rawCode.slice(-4)]
     );
+
     if (!rows.length) return res.status(404).json({ error: "Code not found" });
     res.json({ ok: true, booking: rows[0] });
   } catch (err) {
