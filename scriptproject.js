@@ -9,11 +9,6 @@ const API_BASE =
     ? ''
     : RAILWAY_ORIGIN;
 
-const API_BASE =
-  window.location.hostname.endsWith('.up.railway.app')
-    ? ''
-    : RAILWAY_ORIGIN;
-
 async function apiRequest(path, { method = 'GET', body } = {}) {
   const options = {
     method,
