@@ -1,0 +1,10 @@
+body {
+  background-color: #f0f6fc;
+  min-height: 100vh;
+}
+
+.feedback-card {
+  border: none;
+  border-top: 5px solid #0d6efd;
+  border-radius: 0.75rem;
+}

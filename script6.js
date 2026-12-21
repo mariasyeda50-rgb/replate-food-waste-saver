@@ -1,6 +1,4 @@
-// Name: Maria Syeda | Roll Number: [Your Roll Number]
 
-// 1. Declare variables using const (unchanging) and let (changeable)
 const cafeName = "Campus Cafe";
 const taxRate = 0.05; // 5% tax rate
 let isCafeOpen = true;

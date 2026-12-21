@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanWave Laundry Service</title>
+  <style>
+    /* Page background colour and clean base font */
+    body {
+      background-color: #eef6fb;
+      font-family: Arial, sans-serif;
+      color: #1f2933;
+      margin: 0;
+      padding: 30px 16px;
+    }
+
+    /* Main container to keep content neat and readable */
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      padding: 28px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Centered main heading */
+    h1 {
+      text-align: center;
+      color: #0f4c81;
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    /* Short service description paragraph */
+    .intro {
+      text-align: center;
+      line-height: 1.5;
+      margin-bottom: 24px;
+      color: #3e4c59;
+    }
+
+    /* Table styling with borders and coloured header row */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 28px;
+    }
+
+    th {
+      background-color: #0f4c81;
+      color: #ffffff;
+      text-align: left;
+      padding: 12px;
+      border: 1px solid #0f4c81;
+    }
+
+    td {
+      padding: 11px 12px;
+      border: 1px solid #cbd2d9;
+    }
+
+    /* Booking form layout */
+    h2 {
+      font-size: 18px;
+      color: #0f4c81;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #bcccdc;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    /* Submit button and hover colour change */
+    button {
+      background-color: #0f4c81;
+      color: #ffffff;
+      border: none;
+      padding: 11px 22px;
+      font-size: 15px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1b76b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Centered Main Heading -->
+    <h1>CleanWave Laundry Service</h1>
+
+    <!-- Short Paragraph About the Service -->
+    <p class="intro">
+      CleanWave picks up your dirty clothes right from your doorstep, washes and
+      cares for them properly, and delivers them back fresh and neatly folded.
+    </p>
+
+    <!-- Services & Price Per Kg Table -->
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Price per kg</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Wash</td>
+          <td>Rs. 120 / kg</td>
+        </tr>
+        <tr>
+          <td>Dry Clean</td>
+          <td>Rs. 350 / kg</td>
+        </tr>
+        <tr>
+          <td>Iron</td>
+          <td>Rs. 80 / kg</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pickup Booking Form -->
+    <h2>Book a Pickup</h2>
+    <form action="#" method="post">
+      <div class="form-group">
+        <label for="customer-name">Name</label>
+        <input
+          type="text"
+          id="customer-name"
+          name="customer-name"
+          placeholder="Enter your name"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="customer-phone">Phone</label>
+        <input
+          type="tel"
+          id="customer-phone"
+          name="customer-phone"
+          placeholder="Enter your phone number"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="service-select">Service</label>
+        <select id="service-select" name="service-select">
+          <option value="wash">Wash</option>
+          <option value="dry-clean">Dry Clean</option>
+          <option value="iron">Iron</option>
+        </select>
+      </div>
+
+      <button type="submit">Submit</button>
+    </form>
+  </div>
+</body>
+</html>

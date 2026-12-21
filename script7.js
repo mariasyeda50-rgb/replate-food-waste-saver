@@ -1,6 +1,4 @@
-// Name: Maria Syeda | Roll Number: [Your Roll Number]
 
-// 3. Select all form elements using getElementById or querySelector
 const registrationForm = document.getElementById("registrationForm");
 const fullNameInput = document.getElementById("fullName");
 const emailInput = document.getElementById("email");
