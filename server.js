@@ -5,24 +5,37 @@ const { Pool } = require("pg");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const DATABASE_URL = process.env.DATABASE_URL || "";
 
-if (!process.env.DATABASE_URL) {
-  console.error("Missing DATABASE_URL in environment");
-  process.exit(1);
+let pool = null;
+if (DATABASE_URL) {
+  const useSsl =
+    DATABASE_URL.includes("rlwy.net") ||
+    DATABASE_URL.includes("sslmode=require") ||
+    process.env.NODE_ENV === "production";
+
+  pool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: useSsl ? { rejectUnauthorized: false } : false,
+  });
+
+  pool.on("error", (err) => {
+    console.error("Unexpected PostgreSQL pool error:", err.message);
+  });
+} else {
+  console.warn("DATABASE_URL is not set; DB routes will return 503 until configured.");
 }
-
-const useSsl =
-  process.env.DATABASE_URL.includes("rlwy.net") ||
-  process.env.DATABASE_URL.includes("sslmode=require") ||
-  process.env.NODE_ENV === "production";
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: useSsl ? { rejectUnauthorized: false } : false,
-});
 
 app.use(express.json());
 app.use(express.static(__dirname));
+
+function requirePool(res) {
+  if (!pool) {
+    res.status(503).json({ error: "Database not configured (missing DATABASE_URL)" });
+    return null;
+  }
+  return pool;
+}
 
 function normalizeRoleType(raw) {
   const value = String(raw || "").trim();
@@ -34,8 +47,8 @@ function normalizeRoleType(raw) {
   return value;
 }
 
-async function updateBookingStatus(id, status) {
-  return pool.query(
+async function updateBookingStatus(db, id, status) {
+  return db.query(
     `UPDATE bookings
      SET status = $2
      WHERE id = $1
@@ -49,28 +62,34 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/api/health", async (_req, res) => {
+  if (!pool) {
+    return res.status(503).json({ ok: false, db: "unconfigured" });
+  }
   try {
     await pool.query("SELECT 1");
-    res.json({ ok: true, db: "connected" });
+    return res.json({ ok: true, db: "connected" });
   } catch (err) {
     console.error("Healthcheck DB error:", err.message);
-    res.status(500).json({ ok: false, error: err.message });
+    return res.status(500).json({ ok: false, error: err.message });
   }
 });
 
 app.get("/api/listings", async (_req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     let result;
     try {
-      result = await pool.query("SELECT * FROM listings ORDER BY id DESC");
+      result = await db.query("SELECT * FROM listings ORDER BY id DESC");
     } catch (orderErr) {
       if (orderErr.code === "42703") {
-        result = await pool.query("SELECT * FROM listings");
+        result = await db.query("SELECT * FROM listings");
       } else {
         throw orderErr;
       }
     }
-    res.json(result.rows);
+    return res.json(result.rows);
   } catch (err) {
     console.error("GET /api/listings error:", {
       code: err.code,
@@ -78,7 +97,7 @@ app.get("/api/listings", async (_req, res) => {
       detail: err.detail,
     });
     const status = ["42P01", "42703"].includes(err.code) ? 400 : 500;
-    res.status(status).json({
+    return res.status(status).json({
       error: err.message || "Failed to load listings",
       code: err.code || "DB_ERROR",
       detail: err.detail || null,
@@ -87,6 +106,9 @@ app.get("/api/listings", async (_req, res) => {
 });
 
 app.post("/api/listings", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const body = req.body || {};
     const title = String(body.title || "").trim();
@@ -115,7 +137,7 @@ app.post("/api/listings", async (req, res) => {
       body.minutes ??
       15;
 
-    let expiresAt = null;
+    let expiresAt;
     if (typeof rawExpiry === "string" && Number.isNaN(Number(rawExpiry))) {
       const parsed = new Date(rawExpiry);
       expiresAt = Number.isNaN(parsed.getTime())
@@ -130,7 +152,7 @@ app.post("/api/listings", async (req, res) => {
       return res.status(400).json({ error: "title is required" });
     }
 
-    const { rows } = await pool.query(
+    const { rows } = await db.query(
       `INSERT INTO listings
         (title, vendor, category, qty, price, orig_price, is_mystery, is_ngo_free, expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
@@ -161,6 +183,9 @@ app.post("/api/listings", async (req, res) => {
 });
 
 app.patch("/api/listings/:id", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -192,7 +217,7 @@ app.patch("/api/listings/:id", async (req, res) => {
       expiresAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
     }
 
-    const { rows } = await pool.query(
+    const { rows } = await db.query(
       `UPDATE listings
        SET expires_at = $1
        WHERE id = $2
@@ -212,11 +237,14 @@ app.patch("/api/listings/:id", async (req, res) => {
 });
 
 app.post("/api/listings/fast-forward", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const deltaMinutes = Number(req.body?.minutes ?? 10);
     const safeMinutes = Number.isFinite(deltaMinutes) ? deltaMinutes : 10;
 
-    const { rows } = await pool.query(
+    const { rows } = await db.query(
       `UPDATE listings
        SET expires_at = COALESCE(expires_at, NOW() + INTERVAL '15 minutes') - ($1 * INTERVAL '1 minute')
        RETURNING *`,
@@ -231,12 +259,14 @@ app.post("/api/listings/fast-forward", async (req, res) => {
 });
 
 app.post("/api/bookings", async (req, res) => {
-  const client = await pool.connect();
+  const db = requirePool(res);
+  if (!db) return;
+
+  const client = await db.connect();
   try {
     const body = req.body || {};
     const listingId = Number(body.listingId ?? body.listing_id ?? body.id);
     if (!Number.isInteger(listingId) || listingId <= 0) {
-      await client.query("ROLLBACK").catch(() => {});
       return res.status(400).json({ error: "Invalid listingId" });
     }
 
@@ -290,6 +320,9 @@ app.post("/api/bookings", async (req, res) => {
 });
 
 app.post("/api/handover/verify", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const rawCode = String(req.body?.code || "").replace(/\s+/g, "").trim();
     if (!rawCode) {
@@ -299,7 +332,7 @@ app.post("/api/handover/verify", async (req, res) => {
     const digitsOnly = rawCode.replace(/\D/g, "");
     const suffix4 = digitsOnly.slice(-4);
 
-    const match = await pool.query(
+    const match = await db.query(
       `SELECT id FROM bookings
        WHERE TRIM(code) = $1
           OR ($2 <> '' AND RIGHT(TRIM(code), 4) = $2)
@@ -315,10 +348,10 @@ app.post("/api/handover/verify", async (req, res) => {
     const bookingId = match.rows[0].id;
     let updated;
     try {
-      updated = await updateBookingStatus(bookingId, "collected");
+      updated = await updateBookingStatus(db, bookingId, "collected");
     } catch (err) {
       if (err.code === "23514" && err.constraint === "bookings_status_check") {
-        updated = await updateBookingStatus(bookingId, "completed");
+        updated = await updateBookingStatus(db, bookingId, "completed");
       } else {
         throw err;
       }
@@ -345,16 +378,22 @@ app.post("/api/handover/verify", async (req, res) => {
 });
 
 app.get("/api/applications", async (_req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
-    const { rows } = await pool.query("SELECT * FROM applications ORDER BY id DESC");
-    res.json(rows);
+    const { rows } = await db.query("SELECT * FROM applications ORDER BY id DESC");
+    return res.json(rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to load applications" });
+    console.error("GET /api/applications error:", err);
+    return res.status(500).json({ error: "Failed to load applications" });
   }
 });
 
 app.post("/api/applications", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const name = String(req.body?.name || "").trim();
     const rawRole = String(req.body?.role_type ?? req.body?.roleType ?? "").trim();
@@ -379,7 +418,7 @@ app.post("/api/applications", async (req, res) => {
     const normalizedRole = normalizeRoleType(rawRole);
 
     const runInsert = (roleToInsert) =>
-      pool.query(
+      db.query(
         `INSERT INTO applications (name, role_type, meta, status)
          VALUES ($1, $2, $3, 'pending')
          RETURNING *`,
@@ -430,22 +469,32 @@ app.post("/api/applications", async (req, res) => {
 });
 
 app.patch("/api/applications/:id", async (req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid application id" });
     }
 
-    const { status } = req.body;
-    const { rows } = await pool.query(
+    const { status } = req.body || {};
+    const { rows } = await db.query(
       `UPDATE applications SET status = $1 WHERE id = $2 RETURNING *`,
       [status, id]
     );
     if (!rows.length) return res.status(404).json({ error: "Application not found" });
-    res.json(rows[0]);
+    return res.json(rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to update application" });
+    console.error("PATCH /api/applications/:id error:", err);
+    return res.status(500).json({ error: "Failed to update application" });
+  }
+});
+
+app.use((err, _req, res, _next) => {
+  console.error("Unhandled Express error:", err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
@@ -456,10 +505,18 @@ const server = app.listen(PORT, "0.0.0.0", () => {
 function shutdown(signal) {
   console.log(`${signal} received, closing server...`);
   server.close(async () => {
-    await pool.end().catch(() => {});
+    if (pool) {
+      await pool.end().catch(() => {});
+    }
     process.exit(0);
   });
 }
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception:", err);
+});
