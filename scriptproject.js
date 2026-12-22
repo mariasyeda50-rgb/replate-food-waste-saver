@@ -45,6 +45,9 @@ function mapListing(row) {
   const expiresMs = row.expires_at ? new Date(row.expires_at).getTime() : Date.now();
   const secondsLeft = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
   const idNum = Number(row.id) || 1;
+  const price = Number(row.price ?? row.discounted_price) || 0;
+  const rawOrig = Number(row.orig_price ?? row.original_price ?? price) || price;
+  const origPrice = rawOrig > 0 ? rawOrig : price;
 
   return {
     id: row.id,
@@ -58,9 +61,10 @@ function mapListing(row) {
     category: row.category,
     isMystery: Boolean(row.is_mystery),
     isNGOFree: Boolean(row.is_ngo_free),
-    origPrice: Number(row.orig_price) || 0,
-    price: Number(row.price) || 0,
+    origPrice,
+    price,
     qty: Number(row.qty) || 0,
+    expiresAt: row.expires_at || null,
     secondsLeft,
     escalated: Boolean(row.is_ngo_free && secondsLeft <= 15 * 60),
   };
@@ -101,7 +105,7 @@ function saveBooking(booking) {
 
 // --- STATE ---
 const state = {
-  role: 'student', // 'student' | 'ngo' | 'vendor' | 'admin'
+  role: 'student',
   activeFilter: 'ALL',
   starredVendors: ['Al-Madina Hostel Mess', 'Crust & Crumb Bakery'],
   noShowStrikes: 0,
@@ -149,7 +153,6 @@ const alertList = document.getElementById('alertList');
 const alertCount = document.getElementById('alertCount');
 const toastEl = document.getElementById('toast');
 
-// --- HELPER FUNCTIONS ---
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
@@ -204,7 +207,7 @@ function tickTimers() {
   let changed = false;
 
   state.listings = state.listings.filter(item => {
-    item.secondsLeft -= 1;
+    item.secondsLeft = Math.max(0, item.secondsLeft - 1);
 
     if (!item.isNGOFree && !item.escalated && item.secondsLeft > 0 && item.secondsLeft <= 15 * 60) {
       item.isNGOFree = true;
@@ -277,9 +280,10 @@ function renderFoodGrid() {
   foodGrid.innerHTML = filtered.map(item => {
     const isStarred = state.starredVendors.includes(item.vendor);
     const isUrgent = item.secondsLeft <= 15 * 60;
-    const discountPct = item.origPrice > 0
+    const hasDiscount = !item.isNGOFree && item.origPrice > item.price;
+    const discountPct = hasDiscount && item.origPrice > 0
       ? Math.round(((item.origPrice - item.price) / item.origPrice) * 100)
-      : 100;
+      : 0;
 
     let btnLabel = '⚡ Claim in 1 Click';
     let btnDisabled = false;
@@ -315,7 +319,7 @@ function renderFoodGrid() {
             <div class="tag-row">
               <span class="pill">${item.category}</span>
               ${item.isMystery ? '<span class="pill mystery">🎁 Mystery Bag</span>' : ''}
-              ${item.isNGOFree ? '<span class="pill ngo">💚 Free NGO</span>' : `<span class="pill">${discountPct}% OFF</span>`}
+              ${item.isNGOFree ? '<span class="pill ngo">💚 Free NGO</span>' : (hasDiscount ? `<span class="pill">${discountPct}% OFF</span>` : '')}
               ${isUrgent ? '<span class="pill urgent">Final 15m</span>' : ''}
             </div>
             <button class="star-btn ${isStarred ? 'starred' : ''}" onclick="toggleStar('${item.vendor.replace(/'/g, "\\'")}')" title="Star Favorite Vendor">
@@ -330,7 +334,7 @@ function renderFoodGrid() {
         <div>
           <div class="price-timer-row">
             <div class="price-box">
-              <span class="orig">Rs. ${item.origPrice}</span>
+              ${hasDiscount ? `<span class="orig">Rs. ${item.origPrice}</span>` : ''}
               <span class="final ${item.isNGOFree ? 'free' : ''}">
                 ${item.isNGOFree ? 'Rs. 0 (FREE)' : `Rs. ${item.price}`}
               </span>
@@ -399,7 +403,7 @@ function renderMap() {
       document.getElementById('mapSelectedCard').innerHTML = `
         <strong>${item.vendor}</strong> (${item.distance} away)<br/>
         Deal: <strong>${item.title}</strong> — ${item.isNGOFree ? 'Rs. 0 (NGO)' : 'Rs. ' + item.price}
-        • ⏳ ${formatTime(item.secondsLeft)} left (${item.qty} available)
+- ⏳ ${formatTime(item.secondsLeft)} left (${item.qty} available)
       `;
     };
     mapEl.appendChild(pin);
@@ -639,11 +643,15 @@ document.getElementById('postFoodForm').addEventListener('submit', async e => {
   const type = document.getElementById('listingType').value;
   const category = document.getElementById('foodCategory').value;
   const title = document.getElementById('foodTitle').value.trim();
-  const origPrice = Number(document.getElementById('origPrice').value);
+  const origPrice = Number(document.getElementById('origPrice').value) || 0;
   const isNGOFree = type === 'ngo';
-  const price = isNGOFree ? 0 : Number(document.getElementById('discPrice').value);
-  const qty = Number(document.getElementById('foodQty').value);
-  const pickupMins = Math.min(120, Math.max(10, Number(document.getElementById('pickupMins').value)));
+  const discRaw = Number(document.getElementById('discPrice').value);
+  const price = isNGOFree ? 0 : (Number.isFinite(discRaw) ? discRaw : origPrice);
+  const safeOrigPrice = origPrice > 0 ? origPrice : price;
+  const qty = Math.max(1, Number(document.getElementById('foodQty').value) || 1);
+  const rawMins = Number(document.getElementById('pickupMins').value);
+  const pickupMins = Math.min(120, Math.max(1, Number.isFinite(rawMins) && rawMins > 0 ? rawMins : 15));
+  const expiresAt = new Date(Date.now() + pickupMins * 60 * 1000).toISOString();
 
   try {
     const createdRow = await apiRequest('/api/listings', {
@@ -652,12 +660,16 @@ document.getElementById('postFoodForm').addEventListener('submit', async e => {
         vendor,
         title,
         category,
-        origPrice,
+        orig_price: safeOrigPrice,
+        original_price: safeOrigPrice,
         price,
+        discounted_price: price,
         qty,
-        isMystery: type === 'mystery',
-        isNGOFree,
-        pickupMins,
+        is_mystery: type === 'mystery',
+        is_ngo_free: isNGOFree,
+        pickup_minutes: pickupMins,
+        window_minutes: pickupMins,
+        expires_at: expiresAt,
       },
     });
 
@@ -669,9 +681,10 @@ document.getElementById('postFoodForm').addEventListener('submit', async e => {
     }
 
     e.target.reset();
+    document.getElementById('pickupMins').value = '15';
     renderFoodGrid();
     renderMap();
-    showToast('✅ Surplus listing published live!');
+    showToast(`✅ Surplus listing published live (${pickupMins}m window)!`);
   } catch (err) {
     showToast(`⚠️ ${err.message}`);
   }
@@ -699,6 +712,7 @@ document.getElementById('verifyCodeBtn').addEventListener('click', async () => {
       saveBooking(null);
       renderBooking();
     }
+    await syncListingsFromServer();
     showToast('✅ Pickup verified and marked completed!');
   } catch (err) {
     resEl.innerHTML = `<p style="color:var(--danger);font-weight:700;">❌ ${err.message}</p>`;
@@ -706,10 +720,23 @@ document.getElementById('verifyCodeBtn').addEventListener('click', async () => {
 });
 
 // Demo Edge-Case Simulators
-document.getElementById('fastForwardBtn').addEventListener('click', () => {
-  state.listings.forEach(item => { item.secondsLeft -= 10 * 60; });
-  tickTimers();
-  showToast('⏩ Fast-forwarded all timers by 10 minutes!');
+document.getElementById('fastForwardBtn').addEventListener('click', async () => {
+  try {
+    const data = await apiRequest('/api/listings/fast-forward', {
+      method: 'POST',
+      body: { minutes: 10 },
+    });
+    if (Array.isArray(data.listings)) {
+      state.listings = data.listings.map(mapListing);
+      renderFoodGrid();
+      renderMap();
+    } else {
+      await syncListingsFromServer();
+    }
+    showToast('⏩ Fast-forwarded all timers by 10 minutes (persisted in DB)!');
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
+  }
 });
 
 document.getElementById('simulateNoShowBtn').addEventListener('click', () => {
