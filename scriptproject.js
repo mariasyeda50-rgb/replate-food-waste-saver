@@ -1,5 +1,5 @@
 const UI_STATE_KEY = 'replate_ui_state';
-const BOOKING_STORAGE_KEY = 'replate_active_booking';
+const BOOKINGS_STORAGE_KEY = 'replate_bookings_by_account';
 const RAILWAY_ORIGIN = 'https://replate-food-waste-saver-production.up.railway.app';
 
 const API_BASE =
@@ -80,27 +80,43 @@ function mapApplication(row) {
   };
 }
 
-// --- STORAGE HELPERS ---
-function loadSavedBooking() {
+// --- PER-ACCOUNT BOOKING STORAGE HELPERS ---
+function getCurrentAccountKey() {
+  if (state.role === 'ngo') return 'ngo_account';
+  if (state.activeStudent?.id) return `student_${state.activeStudent.id}`;
+  return 'default_student';
+}
+
+function loadBookingsMap() {
   try {
-    const raw = localStorage.getItem(BOOKING_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-function saveBooking(booking) {
-  state.activeBooking = booking;
+function saveBookingsMap(map) {
   try {
-    if (booking) {
-      localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(booking));
-    } else {
-      localStorage.removeItem(BOOKING_STORAGE_KEY);
-    }
+    localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // Ignore storage quota / privacy mode errors
   }
+}
+
+function getActiveBooking() {
+  return state.bookingsByAccount[getCurrentAccountKey()] || null;
+}
+
+function setActiveBooking(booking) {
+  const key = getCurrentAccountKey();
+  if (booking) {
+    state.bookingsByAccount[key] = booking;
+  } else {
+    delete state.bookingsByAccount[key];
+  }
+  state.activeBooking = state.bookingsByAccount[key] || null;
+  saveBookingsMap(state.bookingsByAccount);
 }
 
 // --- STATE ---
@@ -112,7 +128,8 @@ const state = {
   noShowStrikes: 0,
   blockedUntil: null,
   ngoVerified: false,
-  activeBooking: loadSavedBooking(),
+  bookingsByAccount: loadBookingsMap(),
+  activeBooking: null,
   alerts: [],
   pendingApplications: [],
   listings: [],
@@ -364,7 +381,7 @@ function renderFoodGrid() {
 function renderBooking() {
   if (!state.activeBooking) {
     activeBookingBox.innerHTML = `
-      <p class="muted">No active meal reserved. Tap <strong>Claim in 1 Click</strong> on any listing to get your 4-digit pickup code.</p>
+      <p class="muted">No active meal reserved for this account. Tap <strong>Claim in 1 Click</strong> on any listing to get your 4-digit pickup code.</p>
     `;
     return;
   }
@@ -472,6 +489,7 @@ window.switchActiveStudent = function (id) {
   }
   state.activeStudent = { id: app.id, name: app.name, meta: app.meta };
   state.role = 'student';
+  state.activeBooking = getActiveBooking();
 
   document.querySelectorAll('.role-btn').forEach(b =>
     b.classList.toggle('active', b.dataset.role === 'student')
@@ -482,6 +500,7 @@ window.switchActiveStudent = function (id) {
 
   saveUiState();
   renderStatusBar();
+  renderBooking();
   renderFoodGrid();
   renderAdminTable();
   showToast(`Switched to student: ${app.name} (${app.meta})`);
@@ -498,7 +517,7 @@ window.claimItem = async function (id) {
   }
 
   if (state.role === 'student' && state.activeBooking) {
-    showToast('⚠️ Students can only reserve 1 active meal at a time.');
+    showToast('⚠️ This student already has 1 active meal reserved.');
     return;
   }
 
@@ -517,7 +536,7 @@ window.claimItem = async function (id) {
     const idx = state.listings.findIndex(x => x.id === updatedListing.id);
     if (idx >= 0) state.listings[idx] = updatedListing;
 
-    saveBooking({
+    setActiveBooking({
       foodId: updatedListing.id,
       title: updatedListing.title,
       vendor: updatedListing.vendor,
@@ -551,7 +570,7 @@ window.completePickupAndRate = function () {
   const rating = prompt('Rate food freshness after pickup (1 to 5 stars):', '5');
   if (rating) {
     showToast(`⭐ Thanks! Freshness rated ${rating}/5. Zero food wasted!`);
-    saveBooking(null);
+    setActiveBooking(null);
     renderBooking();
     renderFoodGrid();
   }
@@ -559,7 +578,7 @@ window.completePickupAndRate = function () {
 
 window.cancelBooking = function () {
   if (!state.activeBooking) return;
-  saveBooking(null);
+  setActiveBooking(null);
   showToast('Local ticket cleared. Refreshing live stock...');
   renderBooking();
   syncListingsFromServer();
@@ -590,7 +609,9 @@ window.updateApplicationStatus = async function (id, newStatus) {
 
     if (newStatus !== 'approved' && state.activeStudent && state.activeStudent.id === updated.id) {
       state.activeStudent = null;
+      state.activeBooking = getActiveBooking();
       saveUiState();
+      renderBooking();
     }
 
     showToast(`${updated.name} marked as ${newStatus.toUpperCase()}.`);
@@ -608,6 +629,7 @@ document.querySelectorAll('.role-btn').forEach(btn => {
     document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.role = btn.dataset.role;
+    state.activeBooking = getActiveBooking();
 
     const vendorTabBtn = document.getElementById('vendorTabBtn');
     const adminTabBtn = document.getElementById('adminTabBtn');
@@ -625,6 +647,7 @@ document.querySelectorAll('.role-btn').forEach(btn => {
     }
 
     renderStatusBar();
+    renderBooking();
     renderFoodGrid();
     saveUiState();
   });
@@ -732,7 +755,7 @@ document.getElementById('postFoodForm').addEventListener('submit', async e => {
   }
 });
 
-// Vendor: Verify 4-digit Pickup Code
+// Vendor: Verify 4-digit Pickup Code (checks across ALL accounts)
 document.getElementById('verifyCodeBtn').addEventListener('click', async () => {
   const entered = document.getElementById('verifyCodeInput').value.trim();
   const resEl = document.getElementById('verifyResult');
@@ -750,10 +773,16 @@ document.getElementById('verifyCodeBtn').addEventListener('click', async () => {
 
     resEl.innerHTML = `<p style="color:var(--primary);font-weight:700;">✅ Valid Code (${result.booking.code})! Handover completed.</p>`;
 
-    if (state.activeBooking && state.activeBooking.code === entered) {
-      saveBooking(null);
+    const matchKey = Object.keys(state.bookingsByAccount).find(
+      k => state.bookingsByAccount[k]?.code === entered
+    );
+    if (matchKey) {
+      delete state.bookingsByAccount[matchKey];
+      saveBookingsMap(state.bookingsByAccount);
+      state.activeBooking = getActiveBooking();
       renderBooking();
     }
+
     await syncListingsFromServer();
     showToast('✅ Pickup verified and marked completed!');
   } catch (err) {
@@ -785,7 +814,7 @@ document.getElementById('simulateNoShowBtn').addEventListener('click', () => {
   state.noShowStrikes += 1;
   if (state.noShowStrikes >= 2) {
     state.blockedUntil = Date.now() + 24 * 60 * 60 * 1000;
-    saveBooking(null);
+    setActiveBooking(null);
     renderBooking();
   }
   saveUiState();
@@ -797,6 +826,8 @@ document.getElementById('simulateNoShowBtn').addEventListener('click', () => {
 // --- BOOTSTRAP ---
 async function initApp() {
   const savedView = restoreUiState();
+  state.activeBooking = getActiveBooking();
+
   if (savedView) {
     document.querySelectorAll('.role-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.role === state.role)
