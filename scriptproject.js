@@ -106,6 +106,7 @@ function saveBooking(booking) {
 // --- STATE ---
 const state = {
   role: 'student',
+  activeStudent: null, // { id, name, meta }
   activeFilter: 'ALL',
   starredVendors: ['Al-Madina Hostel Mess', 'Crust & Crumb Bakery'],
   noShowStrikes: 0,
@@ -121,6 +122,7 @@ function saveUiState() {
   try {
     localStorage.setItem(UI_STATE_KEY, JSON.stringify({
       role: state.role,
+      activeStudent: state.activeStudent,
       activeView: document.querySelector('.view-section.active')?.id || 'feedView',
       starredVendors: state.starredVendors,
       noShowStrikes: state.noShowStrikes,
@@ -136,6 +138,7 @@ function restoreUiState() {
     const saved = JSON.parse(localStorage.getItem(UI_STATE_KEY) || 'null');
     if (!saved) return null;
     if (saved.role) state.role = saved.role;
+    if (saved.activeStudent) state.activeStudent = saved.activeStudent;
     if (Array.isArray(saved.starredVendors)) state.starredVendors = saved.starredVendors;
     if (typeof saved.noShowStrikes === 'number') state.noShowStrikes = saved.noShowStrikes;
     state.blockedUntil = saved.blockedUntil || null;
@@ -241,8 +244,11 @@ function renderStatusBar() {
 
   statusBar.className = 'status-bar';
   if (state.role === 'student') {
+    const who = state.activeStudent
+      ? `${state.activeStudent.name} (ID: ${state.activeStudent.meta})`
+      : 'Demo Student';
     statusBar.innerHTML = `
-      <span>🎓 <strong>Student Mode:</strong> 50%–70% off self-pickup deals • Limit: 1 active reservation • Strikes: ${state.noShowStrikes}/2</span>
+      <span>🎓 <strong>Student Mode (${who}):</strong> 50%–70% off self-pickup deals • Limit: 1 active reservation • Strikes: ${state.noShowStrikes}/2</span>
       <span>Safety Rule: Pick up before timer hits 00:00</span>
     `;
   } else if (state.role === 'ngo') {
@@ -428,6 +434,9 @@ function renderAdminTable() {
       app.status === 'approved' ? 'status-approved' :
       app.status === 'rejected' ? 'status-rejected' : 'status-pending';
 
+    const isStudent = String(app.roleType || '').toLowerCase().includes('student');
+    const isActiveStudent = state.activeStudent && state.activeStudent.id === app.id;
+
     return `
       <tr>
         <td><strong>${app.name}</strong></td>
@@ -442,6 +451,11 @@ function renderAdminTable() {
             <button class="btn btn-danger-outline btn-sm" onclick="updateApplicationStatus(${app.id}, 'rejected')">
               Reject
             </button>
+            ${isStudent && app.status === 'approved'
+              ? `<button class="btn btn-outline btn-sm" onclick="switchActiveStudent(${app.id})">
+                  ${isActiveStudent ? '✓ Active' : 'Use'}
+                </button>`
+              : ''}
           </div>
         </td>
       </tr>
@@ -450,6 +464,29 @@ function renderAdminTable() {
 }
 
 // --- USER & ADMIN ACTIONS ---
+window.switchActiveStudent = function (id) {
+  const app = state.pendingApplications.find(a => a.id === id);
+  if (!app || app.status !== 'approved') {
+    showToast('⚠️ Approve this student account first.');
+    return;
+  }
+  state.activeStudent = { id: app.id, name: app.name, meta: app.meta };
+  state.role = 'student';
+
+  document.querySelectorAll('.role-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.role === 'student')
+  );
+  document.getElementById('vendorTabBtn')?.classList.add('hidden');
+  document.getElementById('adminTabBtn')?.classList.add('hidden');
+  document.querySelector('[data-view="feedView"]')?.click();
+
+  saveUiState();
+  renderStatusBar();
+  renderFoodGrid();
+  renderAdminTable();
+  showToast(`Switched to student: ${app.name} (${app.meta})`);
+};
+
 window.claimItem = async function (id) {
   if (isUserBlocked()) return;
 
@@ -550,6 +587,11 @@ window.updateApplicationStatus = async function (id, newStatus) {
     state.ngoVerified = state.pendingApplications.some(
       a => a.roleType === 'Verified NGO' && a.status === 'approved'
     );
+
+    if (newStatus !== 'approved' && state.activeStudent && state.activeStudent.id === updated.id) {
+      state.activeStudent = null;
+      saveUiState();
+    }
 
     showToast(`${updated.name} marked as ${newStatus.toUpperCase()}.`);
     renderAdminTable();
