@@ -113,16 +113,16 @@ app.post("/api/listings", async (req, res) => {
       body.window_minutes ??
       body.pickup_window ??
       body.minutes ??
-      45;
+      15;
 
     let expiresAt = null;
     if (typeof rawExpiry === "string" && Number.isNaN(Number(rawExpiry))) {
       const parsed = new Date(rawExpiry);
       expiresAt = Number.isNaN(parsed.getTime())
-        ? new Date(Date.now() + 45 * 60 * 1000).toISOString()
+        ? new Date(Date.now() + 15 * 60 * 1000).toISOString()
         : parsed.toISOString();
     } else {
-      const mins = Math.min(120, Math.max(1, Number(rawExpiry) || 45));
+      const mins = Math.min(120, Math.max(1, Number(rawExpiry) || 15));
       expiresAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
     }
 
@@ -218,7 +218,7 @@ app.post("/api/listings/fast-forward", async (req, res) => {
 
     const { rows } = await pool.query(
       `UPDATE listings
-       SET expires_at = COALESCE(expires_at, NOW() + INTERVAL '45 minutes') - ($1 * INTERVAL '1 minute')
+       SET expires_at = COALESCE(expires_at, NOW() + INTERVAL '15 minutes') - ($1 * INTERVAL '1 minute')
        RETURNING *`,
       [safeMinutes]
     );
