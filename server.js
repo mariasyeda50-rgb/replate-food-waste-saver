@@ -160,6 +160,76 @@ app.post("/api/listings", async (req, res) => {
   }
 });
 
+app.patch("/api/listings/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Invalid listing id" });
+    }
+
+    const body = req.body || {};
+    const rawExpiry =
+      body.expires_at ??
+      body.expiresAt ??
+      body.pickup_minutes ??
+      body.pickupMinutes ??
+      body.window_minutes ??
+      body.minutes;
+
+    if (rawExpiry === undefined) {
+      return res.status(400).json({ error: "No timer field provided" });
+    }
+
+    let expiresAt;
+    if (typeof rawExpiry === "string" && Number.isNaN(Number(rawExpiry))) {
+      const parsed = new Date(rawExpiry);
+      if (Number.isNaN(parsed.getTime())) {
+        return res.status(400).json({ error: "Invalid expires_at date" });
+      }
+      expiresAt = parsed.toISOString();
+    } else {
+      const mins = Math.min(120, Math.max(0, Number(rawExpiry)));
+      expiresAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE listings
+       SET expires_at = $1
+       WHERE id = $2
+       RETURNING *`,
+      [expiresAt, id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ error: "Listing not found" });
+    }
+
+    return res.json(rows[0]);
+  } catch (err) {
+    console.error("PATCH /api/listings/:id error:", err);
+    return res.status(500).json({ error: "Failed to update listing timer" });
+  }
+});
+
+app.post("/api/listings/fast-forward", async (req, res) => {
+  try {
+    const deltaMinutes = Number(req.body?.minutes ?? 10);
+    const safeMinutes = Number.isFinite(deltaMinutes) ? deltaMinutes : 10;
+
+    const { rows } = await pool.query(
+      `UPDATE listings
+       SET expires_at = COALESCE(expires_at, NOW() + INTERVAL '45 minutes') - ($1 * INTERVAL '1 minute')
+       RETURNING *`,
+      [safeMinutes]
+    );
+
+    return res.json({ ok: true, minutes: safeMinutes, listings: rows });
+  } catch (err) {
+    console.error("POST /api/listings/fast-forward error:", err);
+    return res.status(500).json({ error: "Failed to fast-forward timers" });
+  }
+});
+
 app.post("/api/bookings", async (req, res) => {
   const client = await pool.connect();
   try {
