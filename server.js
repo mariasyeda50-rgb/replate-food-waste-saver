@@ -27,7 +27,7 @@ if (DATABASE_URL) {
 }
 
 app.use(express.json());
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { etag: false, maxAge: 0 }));
 
 function requirePool(res) {
   if (!pool) {
@@ -255,6 +255,19 @@ app.post("/api/listings/fast-forward", async (req, res) => {
   } catch (err) {
     console.error("POST /api/listings/fast-forward error:", err);
     return res.status(500).json({ error: "Failed to fast-forward timers" });
+  }
+});
+
+app.get("/api/bookings", async (_req, res) => {
+  const db = requirePool(res);
+  if (!db) return;
+
+  try {
+    const { rows } = await db.query("SELECT * FROM bookings ORDER BY id DESC LIMIT 100");
+    return res.json(rows);
+  } catch (err) {
+    console.error("GET /api/bookings error:", err);
+    return res.status(500).json({ error: "Failed to load bookings" });
   }
 });
 
